@@ -1,0 +1,58 @@
+// calc.js - the formulas of the site: how much a food weighs, and the impact numbers.
+// Weights typed by the user (kg or g) are EXACT. "I don't know" uses a typical piece weight = an ESTIMATE.
+
+const PIECE_KG = 0.25; // default weight of one piece when we know nothing else
+const MEAL_KG = 0.5;   // estimate: one meal is about 0.5 kg of food
+
+// Units kept for old saved data: kg of one unit
+const UNIT_KG = { kg: 1, g: 0.001, liter: 1, ml: 0.001, pcs: PIECE_KG, pack: PIECE_KG, auto: PIECE_KG };
+const UNIT_NAMES = {
+  kg: ['كجم', 'kg'], g: ['جم', 'g'], liter: ['لتر', 'L'], ml: ['مل', 'ml'],
+  pcs: ['حبات', 'pcs'], pack: ['علب/عبوات', 'packs'], auto: ['مش عارف الكمية', "I don't know"],
+};
+
+// Typical weight (kg) of ONE piece, by ingredient key. Used only for "I don't know".
+const PIECE_BY_KEY = { tomato: 0.12, potato: 0.2, onion: 0.15, garlic: 0.05, pepper: 0.15, zucchini: 0.2, eggplant: 0.3, carrot: 0.08, cucumber: 0.15, lemon: 0.1, beet: 0.2, lettuce: 0.4, cabbage: 1, cauliflower: 0.8, pumpkin: 1.5 };
+// ... and by category when the key is not in the table above
+const PIECE_BY_CAT = { egg: 0.06, fruit: 0.15, veg: 0.15, chicken: 0.9, fish: 0.4 };
+
+// Returns [kg of one piece, true if the weight comes from our table (still an estimate)]
+function pieceKg(name) {
+  const keys = keysForName(name);
+  for (const k of keys) if (PIECE_BY_KEY[k]) return [PIECE_BY_KEY[k], true];
+  for (const k of keys) {
+    const cat = ingredients[k] && ingredients[k].cat;
+    if (cat && PIECE_BY_CAT[cat]) return [PIECE_BY_CAT[cat], true];
+  }
+  return [PIECE_KG, false];
+}
+
+// Weight of a fridge item in kg.  food.qty = [amount, unit]
+function foodKg(food) {
+  if (!food.qty) return PIECE_KG;
+  const [amount, unit] = food.qty;
+  if (unit === 'pcs' || unit === 'auto') return round3(amount * pieceKg(food.name)[0]);
+  return round3(amount * (UNIT_KG[unit] ?? PIECE_KG));
+}
+
+// Names of the 4 starter-era foods (old saved data may use a key instead of a name)
+const FOOD_NAMES = { tomato: ['طماطم', 'Tomatoes'], milk: ['لبن', 'Milk'], pepper: ['فلفل أخضر', 'Green pepper'], cheese: ['جبنة بيضاء', 'White cheese'] };
+const displayName = (food) => (food.key && FOOD_NAMES[food.key] ? FOOD_NAMES[food.key][state.lang === 'ar' ? 0 : 1] : food.name);
+
+// Text shown for the amount: "2 كجم" or "≈ 0.25 كجم (تقدير)"
+function quantityText(food) {
+  if (!food.qty) return food.quantity;
+  if (food.qty[1] === 'auto') return `≈ ${n(foodKg(food), 2)} ${l('كجم (تقدير)', 'kg (estimate)')}`;
+  const amount = food.qty[0];
+  return `${n(amount, Number.isInteger(amount) ? 0 : 2)} ${UNIT_NAMES[food.qty[1]][state.lang === 'ar' ? 0 : 1]}`;
+}
+
+// Colour + label of the status pill: red (<= 1 day), yellow (<= 3 days), green
+function statusFor(food) {
+  const days = daysLeft(food.expiry);
+  if (days <= 1) {
+    return { color: 'red', label: days < 0 ? l('انتهت الصلاحية', 'Expired') : days === 0 ? l('هيبوظ النهارده', 'Spoils today') : l('هيبوظ بكرة', 'Spoils tomorrow') };
+  }
+  const label = state.lang === 'ar' ? `فاضل ${dayWord(days)}` : `${dayWord(days)} left`;
+  return { color: days <= 3 ? 'yellow' : 'green', label };
+}
