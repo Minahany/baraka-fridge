@@ -16,16 +16,18 @@ const saudiCharities = [
   { ar: 'منصة سهم - مركز الملك سلمان للإغاثة', en: 'Sahem - KSrelief', url: 'https://sahem.ksrelief.org/', descAr: 'منصة التبرع الرسمية لمركز الملك سلمان.', descEn: 'The official donation platform of King Salman Relief Center.' },
 ];
 
-// Free OpenStreetMap (Overpass) servers. We try them one by one.
-// Tested Dec 5 2026: overpass-api.de is the only one that answered for Egypt.
+// Free OpenStreetMap (Overpass) servers. We ask all of them at the same time and keep
+// the first one that answers with real JSON, so one slow server no longer holds up the page.
+// Each server is dropped after 12 seconds, so one radius costs at most 12 s.
+// Tested Dec 5 2026: overpass-api.de is the one that answers most often for Egypt.
 // The two mirrors still reply, but with an error page instead of JSON while their
-// database is down. A server that does not send JSON is skipped automatically,
-// so keeping them in the list costs a second and may help when the first is busy.
+// database is down, so an answer that is not Overpass JSON is skipped.
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ];
+const OVERPASS_TIMEOUT = 12000; // a single server gets 12 s, then we stop waiting for it
 
 // Distance in km between two points on the earth (haversine formula)
 function distKm(lat1, lon1, lat2, lon2) {
@@ -35,6 +37,52 @@ function distKm(lat1, lon1, lat2, lon2) {
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 
+// Ask one server. It fails when it is too slow, when it answers with an error code,
+// or when the answer is not Overpass JSON (that is what the two mirrors send while their database is down).
+async function askOverpass(host, query) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), OVERPASS_TIMEOUT);
+  try {
+    const res = await fetch(host, {
+      method: 'POST',
+      body: 'data=' + encodeURIComponent(query),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      signal: controller.signal,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.elements)) throw new Error('not an Overpass answer');
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Ask every server at the same time and take the first usable answer.
+// The slowest server no longer decides how long the user waits: the search costs
+// at most OVERPASS_TIMEOUT per radius instead of 25 s per server in turn.
+function askAllOverpass(query) {
+  return new Promise((resolve, reject) => {
+    let left = OVERPASS.length;
+    let lastError = null;
+    let settled = false;
+    OVERPASS.forEach((host) => {
+      askOverpass(host, query).then((data) => {
+        if (settled) return;
+        settled = true;
+        resolve(data);
+      }, (err) => {
+        lastError = err;
+        left -= 1;
+        if (!settled && left === 0) {
+          settled = true;
+          reject(lastError);
+        }
+      });
+    });
+  });
+}
+
 // Ask OpenStreetMap for charities / food banks around (lat, lon) inside radius meters.
 // Returns a list of places sorted by distance (nearest first).
 async function fetchCharities(lat, lon, radius) {
@@ -42,53 +90,35 @@ async function fetchCharities(lat, lon, radius) {
   // The tags charities are actually mapped with on OpenStreetMap: social facilities,
   // charity / NGO / association offices, and charity shops.
   // (amenity=charity is not a real OSM tag, so it was dropped.)
-  const query = `[out:json][timeout:25];(nwr${around}[amenity=social_facility];nwr${around}[office~"^(charity|ngo|association)$"];nwr${around}[shop=charity];);out center tags 120;`;
-  let lastError = null;
-  for (const host of OVERPASS) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000); // give up after 25 s (the server itself stops at 25 s)
-      const res = await fetch(host, {
-        method: 'POST',
-        body: 'data=' + encodeURIComponent(query),
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const seen = new Set();
-      const out = [];
-      for (const e of data.elements || []) {
-        const t = e.tags || {};
-        const name = t['name:ar'] || t.name || t['name:en'];
-        const plat = e.lat ?? (e.center && e.center.lat);
-        const plon = e.lon ?? (e.center && e.center.lon);
-        if (!name || plat == null || plon == null) continue; // skip places without a name or position
-        const key = name + Math.round(plat * 1000) + Math.round(plon * 1000);
-        if (seen.has(key)) continue; // skip duplicates
-        seen.add(key);
-        // website of the place if it has one, otherwise a link to its page on the map
-        let site = t.website || t['contact:website'] || t.url || '';
-        if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
-        if (site && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(site)) site = '';
-        const mapUrl = `https://www.openstreetmap.org/${e.type}/${e.id}`;
-        out.push({
-          id: `${e.type}${e.id}`,
-          name: t['name:ar'] && t.name && t.name !== t['name:ar'] ? `${t['name:ar']} - ${t.name}` : name,
-          kind: t.social_facility === 'food_bank' || t.social_facility === 'soup_kitchen' ? 'food' : 'charity',
-          dist: distKm(lat, lon, plat, plon),
-          url: site || mapUrl,
-          hasSite: !!site,
-          addr: [t['addr:street'], t['addr:city']].filter(Boolean).join('، '),
-        });
-      }
-      return out.sort((a, b) => a.dist - b.dist).slice(0, 24);
-    } catch (err) {
-      lastError = err; // try the next server
-    }
+  const query = `[out:json][timeout:12];(nwr${around}[amenity=social_facility];nwr${around}[office~"^(charity|ngo|association)$"];nwr${around}[shop=charity];);out center tags 120;`;
+  const data = await askAllOverpass(query);
+  const seen = new Set();
+  const out = [];
+  for (const e of data.elements || []) {
+    const t = e.tags || {};
+    const name = t['name:ar'] || t.name || t['name:en'];
+    const plat = e.lat ?? (e.center && e.center.lat);
+    const plon = e.lon ?? (e.center && e.center.lon);
+    if (!name || plat == null || plon == null) continue; // skip places without a name or position
+    const key = name + Math.round(plat * 1000) + Math.round(plon * 1000);
+    if (seen.has(key)) continue; // skip duplicates
+    seen.add(key);
+    // website of the place if it has one, otherwise a link to its page on the map
+    let site = t.website || t['contact:website'] || t.url || '';
+    if (site && !/^https?:\/\//i.test(site)) site = 'https://' + site;
+    if (site && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(site)) site = '';
+    const mapUrl = `https://www.openstreetmap.org/${e.type}/${e.id}`;
+    out.push({
+      id: `${e.type}${e.id}`,
+      name: t['name:ar'] && t.name && t.name !== t['name:ar'] ? `${t['name:ar']} - ${t.name}` : name,
+      kind: t.social_facility === 'food_bank' || t.social_facility === 'soup_kitchen' ? 'food' : 'charity',
+      dist: distKm(lat, lon, plat, plon),
+      url: site || mapUrl,
+      hasSite: !!site,
+      addr: [t['addr:street'], t['addr:city']].filter(Boolean).join('، '),
+    });
   }
-  throw lastError;
+  return out.sort((a, b) => a.dist - b.dist).slice(0, 24);
 }
 
 // ---- Which country is the user in? (done inside the browser, nothing is sent) ----
