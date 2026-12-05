@@ -18,7 +18,7 @@ function pageDonate() {
   // one message line depending on the state
   const msgs = {
     asking: ['near-msg', l('وافق على إذن الموقع من المتصفح...', 'Please allow location access in your browser...')],
-    loading: ['near-msg', l('بنجيب الجمعيات القريبة... (ممكن تاخد لحد ٣٠ ثانية)', 'Fetching nearby charities... (can take up to 30 seconds)')],
+    loading: ['near-msg', l('بنجيب الجمعيات القريبة... (ممكن تاخد لحد ٤٠ ثانية)', 'Fetching nearby charities... (can take up to 40 seconds)')],
     denied: ['near-msg warn', l('الإذن اترفض، فمقدرناش نعرف الجمعيات القريبة. فعّل الموقع للموقع ده من إعدادات المتصفح وجرّب تاني. القايمة تحت شغالة، وتقدر تغيّر البلد من الأزرار.', 'Location permission was denied, so we cannot find nearby charities. Allow location for this site in your browser settings and try again. The list below still works, and you can change the country with the buttons.')],
     unsupported: ['near-msg warn', l('المتصفح ده مش بيدعم تحديد الموقع.', 'This browser does not support location.')],
     error: ['near-msg warn', l('خدمة الخريطة مشغولة أو مش متاحة دلوقتي، فمقدرناش نجيب الجمعيات القريبة. جرّب تاني بعد شوية، والقايمة تحت شغالة عادي.', 'The map service is busy or unreachable right now, so nearby charities could not load. Try again in a moment; the list below still works.')],
@@ -73,7 +73,7 @@ ACTIONS['near-run'] = () => {
       let found = [], used = 10;
       const started = Date.now();
       for (const km of [10, 30, 50]) {      // first 10 km, then 30, then 50 if nothing was found
-        if (Date.now() - started > 45000) break; // never keep him waiting more than ~45 s in total
+        if (Date.now() - started > 40000) break; // three radii at 12 s each: never more than ~40 s in total
         used = km;
         found = await fetchCharities(latitude, longitude, km * 1000);
         if (found.length) break;
