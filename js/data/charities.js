@@ -17,6 +17,10 @@ const saudiCharities = [
 ];
 
 // Free OpenStreetMap (Overpass) servers. We try them one by one.
+// Tested Dec 5 2026: overpass-api.de is the only one that answered for Egypt.
+// The two mirrors still reply, but with an error page instead of JSON while their
+// database is down. A server that does not send JSON is skipped automatically,
+// so keeping them in the list costs a second and may help when the first is busy.
 const OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
@@ -35,12 +39,15 @@ function distKm(lat1, lon1, lat2, lon2) {
 // Returns a list of places sorted by distance (nearest first).
 async function fetchCharities(lat, lon, radius) {
   const around = `(around:${radius},${lat},${lon})`;
-  const query = `[out:json][timeout:20];(nwr${around}[amenity=social_facility];nwr${around}[office~"^(charity|ngo)$"];nwr${around}[amenity=charity];);out center tags 120;`;
+  // The tags charities are actually mapped with on OpenStreetMap: social facilities,
+  // charity / NGO / association offices, and charity shops.
+  // (amenity=charity is not a real OSM tag, so it was dropped.)
+  const query = `[out:json][timeout:25];(nwr${around}[amenity=social_facility];nwr${around}[office~"^(charity|ngo|association)$"];nwr${around}[shop=charity];);out center tags 120;`;
   let lastError = null;
   for (const host of OVERPASS) {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14000); // give up after 14 s
+      const timer = setTimeout(() => controller.abort(), 25000); // give up after 25 s (the server itself stops at 25 s)
       const res = await fetch(host, {
         method: 'POST',
         body: 'data=' + encodeURIComponent(query),
