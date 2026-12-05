@@ -24,6 +24,7 @@ async function scenario(name, lang, mode, w=1366){
     else Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(ok,err)=>setTimeout(()=>mode==='denied'?err({code:1}):ok({coords:{latitude:24.7136,longitude:46.6753}}),50)}})
     window.fetch=async(u,o)=>{ window.__calls.push(u+' '+(o&&o.body||''))
       if(mode==='offline') throw new TypeError('offline')
+      if(mode==='slow'&&window.__calls.length===1) return new Promise(()=>{}) // the first server never answers
       if(mode==='mirror'&&window.__calls.length<3) return {ok:false,status:502,json:async()=>({})}
       const small=/around:10000,/.test(o.body)
       const data= mode==='empty'?{elements:[]}:{elements:els}
@@ -39,14 +40,15 @@ async function scenario(name, lang, mode, w=1366){
   const st=await p.evaluate(()=>({grids:[...document.querySelectorAll('.charity-grid')].map(g=>g.querySelectorAll('.charity-card').length),pick:!!document.querySelector('.country-pick'),cards:[...document.querySelectorAll('.charity-card')].map(c=>({h:c.querySelector('h3').innerText,p:c.querySelector('p').innerText,href:c.querySelector('a').href})),msg:document.querySelector('.near-msg')?.innerText,calls:window.__calls.length,ls:JSON.stringify(localStorage)+JSON.stringify(sessionStorage),ov:document.documentElement.scrollWidth>document.documentElement.clientWidth}))
   ok(tag+' no overflow',!st.ov); ok(tag+' no console errors',errs.length===0,errs.join(';'))
   ok(tag+' location not stored', !st.ls.includes('24.71')&&!st.ls.includes('46.67'))
-  if(mode==='ok'||mode==='mirror'){
+  if(mode==='ok'||mode==='mirror'||mode==='slow'){
     ok(tag+' 4 nearby places (dedupe + nameless dropped) + Saudi list of 3 (Riyadh coords)',JSON.stringify(st.grids)==='[4,3]',JSON.stringify(st.grids)); st.cards=st.cards.slice(0,4)
     const exp=[2,3,6,1].map(i=>els.find(e=>e.id===i)); const d=exp.map(e=>dist(LAT,LON,e.lat??e.center.lat,e.lon??e.center.lon)).map(x=>Math.round(x*10)/10)
     const shown=st.cards.map(c=>parseFloat(c.p.replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace('٫','.')))
     ok(tag+' sorted nearest first & distances match haversine',JSON.stringify(shown)===JSON.stringify(d),JSON.stringify(shown)+' vs '+JSON.stringify(d))
     ok(tag+' website link normalized',st.cards.some(c=>c.href==='https://farcharity.org/'))
     ok(tag+' unsafe link replaced by OSM link',st.cards.find(c=>c.h==='Bad Site').href.startsWith('https://www.openstreetmap.org/node/6'))
-    if(mode==='mirror') ok(tag+' fell back to next mirror',st.calls===3,String(st.calls))
+    if(mode==='mirror') ok(tag+' asked all servers at once and used the one that answered',st.calls===3,String(st.calls))
+    if(mode==='slow') ok(tag+' result shown without waiting for the dead server (parallel)',st.grids[0]===4,String(st.grids))
     // badge
     await nav(5); let bt=await T(); ok(tag+' badge locked before click',/Not yet|لسه شوية/.test(await p.evaluate(()=>[...document.querySelectorAll('.badge-card')][3].innerText)))
     await nav(3); await p.evaluate(()=>document.querySelector('.near-card button').click()); await sleep(700)
@@ -59,7 +61,9 @@ async function scenario(name, lang, mode, w=1366){
     await p.screenshot({path:`/tmp/near-${tag}-ok.png`})
   } else {
     ok(tag+' message shown',!!st.msg,st.msg)
-    if(mode==='empty') ok(tag+' searched 10, then 30, then 50 km',st.calls===3,String(st.calls))
+    if(mode==='empty') { const radii=[...new Set((await p.evaluate(()=>window.__calls)).map(c=>/around(?:%3A|:)(\d+)/i.exec(c)?.[1]))].sort()
+      ok(tag+' searched 10, then 30, then 50 km',JSON.stringify(radii)==='["10000","30000","50000"]',JSON.stringify(radii))
+      ok(tag+' every radius asked all 3 servers at once',st.calls===9,String(st.calls)) }
     if(mode==='offline'||mode==='empty') ok(tag+' only Saudi list shown (country known from coords)',st.cards.length===3&&st.cards[0].href.includes('etaam.org.sa')&&!st.cards.some(c=>c.href.includes('efb.eg')))
     if(mode==='denied'||mode==='unsupported') ok(tag+' default Egypt list + country buttons offered',st.cards.length===4&&st.cards[0].href.includes('efb.eg')&&st.pick,String(st.cards.length))
     await p.screenshot({path:`/tmp/near-${tag}-${mode}.png`})
@@ -67,7 +71,7 @@ async function scenario(name, lang, mode, w=1366){
   }
   await p.close()
 }
-for (const lang of ['ar','en']) { for (const m of ['ok','mirror','empty','denied','offline','unsupported']) await scenario(m,lang,m) }
+for (const lang of ['ar','en']) { for (const m of ['ok','mirror','slow','empty','denied','offline','unsupported']) await scenario(m,lang,m) }
 await scenario('ok','ar','ok',390); await scenario('denied','en','denied',390)
 console.log(`TOTAL ${total} FAIL ${fails}`)
 await b.close()
