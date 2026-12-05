@@ -59,9 +59,9 @@ async function scenario(name, lang, mode, w=1366){
     await p.screenshot({path:`/tmp/near-${tag}-ok.png`})
   } else {
     ok(tag+' message shown',!!st.msg,st.msg)
-    if(mode==='empty') ok(tag+' searched 10km then 30km',st.calls===2,String(st.calls))
+    if(mode==='empty') ok(tag+' searched 10, then 30, then 50 km',st.calls===3,String(st.calls))
     if(mode==='offline'||mode==='empty') ok(tag+' only Saudi list shown (country known from coords)',st.cards.length===3&&st.cards[0].href.includes('etaam.org.sa')&&!st.cards.some(c=>c.href.includes('efb.eg')))
-    if(mode==='denied'||mode==='unsupported') ok(tag+' no country list, manual country choice offered',st.cards.length===0&&st.pick)
+    if(mode==='denied'||mode==='unsupported') ok(tag+' default Egypt list + country buttons offered',st.cards.length===4&&st.cards[0].href.includes('efb.eg')&&st.pick,String(st.cards.length))
     await p.screenshot({path:`/tmp/near-${tag}-${mode}.png`})
     if(mode!=='unsupported') ok(tag+' badge NOT earned without click',!/earned/.test(await (async()=>{await nav(5);return p.evaluate(()=>[...document.querySelectorAll('.badge-card')][3].className)})()))
   }
