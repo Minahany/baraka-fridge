@@ -9,6 +9,15 @@ function logValue(entry) {
 const logSum = (kind, fn) => state.log.filter((x) => x.kind === kind).reduce((s, x) => s + fn(x), 0);
 
 function pageImpact() {
+  // التبويبين: لوحة القياس (الجديدة) وملخص الأثر (اللي كان موجود)
+  const tabs = `<div class="measure-tabs">
+    <button class="${state.measureView === 'dash' ? 'active' : ''}" data-act="measure-view" data-v="dash">${l('لوحة القياس', 'Measurement')}</button>
+    <button class="${state.measureView === 'summary' ? 'active' : ''}" data-act="measure-view" data-v="summary">${l('ملخص الأثر', 'Impact summary')}</button></div>`;
+  return `<div class="page">${tabs}${state.measureView === 'dash' ? measureDashboardHtml() : impactSummaryHtml()}</div>`;
+}
+
+// ملخص الأثر: نفس المحتوى اللي كان في الصفحة قبل لوحة القياس
+function impactSummaryHtml() {
   const m = state.metrics;
   // 4 weeks: for each week add up the kg saved and the kg wasted from the log
   const weekMs = 7 * DAY_MS;
@@ -39,7 +48,6 @@ function pageImpact() {
       : l('يوم عشان شجرة واحدة تشفط نفس الكمية (في المتوسط)', 'days for one tree to absorb the same (on average)');
 
   return `
-  <div class="page">
     ${pageHead(l('كل لقمة بتفرق', 'Every bite counts'), l('تأثيرك لحد النهارده', 'Your impact so far'), l('أرقام صغيرة منك بتعمل فرق كبير لميزانيتك ولكوكبنا.', 'Small numbers from you make a big difference to your budget and our planet.'))}
     <div class="impact-stats">
       ${card('impact-card featured', `<span>${icon('leaf')}</span><div><small>${l('أكل وفّرته', 'Food saved')}</small><strong>${kgFmt(m.savedKg)} <em>${l('كجم', 'kg')}</em></strong><p>${l(`يعادل تقريبًا ${n(Math.round(m.savedKg / MEAL_KG))} وجبة`, `About ${n(Math.round(m.savedKg / MEAL_KG))} meals`)}</p></div>`)}
@@ -89,6 +97,5 @@ function pageImpact() {
         </div>
         <p class="muted">${l('الأسعار بالجنيه من نومبيو (ديسمبر ٢٠٢٦) ومحسوبة على الكيلو. الأسعار بتتغير، فلو كتبت سعر الصنف بنفسك الحساب يبقى أدق.', 'Prices in EGP come from Numbeo (December 2026), converted to 1 kg. Prices change, so typing your own price gives a more exact number.')}</p>
       </details>
-    </div>
-  </div>`;
+    </div>`;
 }
