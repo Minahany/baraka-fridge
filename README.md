@@ -7,6 +7,8 @@ Plain HTML + CSS + JavaScript. No React, no Node, no build step, no framework. O
 > الموقع فيه الأساس (العربي/الإنجليزي، الوضع الداكن، التلاجة، الوصفات، التبرع، التحديات، الفوتر) + تلات حاجات جديدة: توقع الهدر، مساعد وصفات بالذكاء الاصطناعي، وحساب الفلوس والكربون.
 > كل حاجة قديمة زي ما هي: العربي/الإنجليزي، الوضع الداكن، التلاجة، الوصفات، التبرع، التحديات، الفوتر.
 > **حاجة واحدة بس محتاجة منك:** مفتاح Gemini عشان المساعد يشتغل (الخطوات تحت في "إزاي تشغل المساعد").
+>
+> **إيه الجديد وإيه القديم:** قسم **«تحديث Arbiter Hacks V1»** تحت فيه بالظبط اللي كان موجود قبل ١٩ ديسمبر ٢٠٢٦ واللي اتضاف في الهاكاثون، وفيه **ملخص إنجليزي للمحكمين**. لو مستعجل، اقرأ القسم ده بس.
 
 ## الملفات (ملفات المشروع)
 
@@ -16,12 +18,13 @@ css/fonts.css         the Cairo font (files in assets/fonts, bundled with the si
 css/style.css         ALL the styling: colours as variables, dark mode (.dark), layout, pages, form, @media for phones
 assets/logo.png       logo
 assets/fonts/         Cairo font files (.woff2)
-js/config.js          ⭐ جديد: مفتاح Gemini واسم الموديل (أول حاجة تفتحها لو عايز تغيّر المفتاح)
+js/config.js          ⭐ (من ٤ ديسمبر): مفتاح Gemini واسم الموديل (أول حاجة تفتحها لو عايز تغيّر المفتاح)
 js/data/              DATA only, no logic
    ingredients.js       the ~70 known foods + their spellings + keysForName()
    recipes.js           250 recipes in 17 cuisines + 10 flexible fallback recipes
    charities.js         Egypt / Saudi charity lists, OpenStreetMap search, country detection
-   impact.js          ⭐ جديد: أرقام الكربون وسعر الكيلو، وكل رقم مكتوب جنبه مصدره
+   countries.js         نطاقات إحداثيات مصر والسعودية: countryOf() بتعرف البلد من الموقع
+   impact.js          ⭐ (من ٤ ديسمبر): أرقام الكربون وسعر الكيلو، وكل رقم مكتوب جنبه مصدره أو إزاي اتحسب
 js/icons.js           the small SVG icons: icon('leaf')
 js/state.js           the "state" object (everything the site remembers) + saving to localStorage
 js/utils.js           dates, esc() (makes text safe), parseNum() (Arabic digits)
@@ -29,8 +32,8 @@ js/i18n.js            Arabic / English: l('عربي','English'), number formats,
 js/calc.js            the FORMULAS: weight of a food, status colour
 js/components.js      two tiny helpers: card() and pageHead()
 js/nav.js             the frame: side menu, top bar, tabs, bell, toast, navigate()
-js/predict.js        ⭐ جديد: توقع الهدر + كارت التوقع اللي فوق صفحة التلاجة
-js/ai.js             ⭐ جديد: مساعد الوصفات (Gemini): المفتاح، السؤال، الرد، والأزرار
+js/predict.js        ⭐ (من ٤ ديسمبر): توقع الهدر + كارت التوقع اللي فوق صفحة التلاجة
+js/ai.js             ⭐ (من ٤ ديسمبر): مساعد الوصفات (Gemini): المفتاح، السؤال، الرد، والأزرار
 js/pages/home.js      home page
 js/pages/fridge.js    my fridge: list, filters, "Used it" / "Threw it" (+ بيسجل فئة الصنف مع كل قرار)
 js/addfood.js         the "Add food" window with live red/green validation
@@ -49,7 +52,7 @@ tests/                puppeteer tests (see below)
 
 ---
 
-# تحديث Arbiter Hacks V1 — ١٩ و٢٠ ديسمبر ٢٠٢٦
+# تحديث Arbiter Hacks V1 — ١٩ ديسمبر ٢٠٢٦
 
 المشروع اتقدم بيه في مسابقة **Arbiter Hacks** (مسار Rethinking Waste). القسم ده بيقول بالظبط إيه اللي كان موجود قبل كده وإيه اللي اتضاف في الفترة دي، عشان مفيش حاجة تبان أكتر من حجمها.
 
@@ -62,13 +65,13 @@ tests/                puppeteer tests (see below)
 - توقع الهدر (`js/predict.js`) ومساعد الوصفات بالذكاء الاصطناعي (`js/ai.js` عن طريق Cloudflare Worker).
 - كل ده بلاين HTML/CSS/JS على GitHub Pages.
 
-## اللي اتضاف في ١٩–٢٠ ديسمبر (شغل المسابقة، ومسجل في كوميتات بتاريخ ١٩–٢٠ ديسمبر)
+## اللي اتضاف في ١٩ ديسمبر ٢٠٢٦ (شغل المسابقة، ومسجل في كوميتات بتاريخ ١٩ ديسمبر)
 
 ### ١) لوحة قياس الهدر — `js/pages/measure.js` + `css/measure.css`
 
 **الفكرة في سطر:** بدل "رميت كام؟"، بنقيس **الفرق**: أول ٤ أسابيع من استخدامك (خط الأساس) مقابل آخر ٤ أسابيع.
 
-- **خط الأساس** = أول ٢٨ يوم من القرارات المسجلة. **الآن** = آخر ٢٨ يوم.
+- **الآن** = آخر ٢٨ يوم. **خط الأساس** = الـ٢٨ يوم اللي قبلهم بالظبط (نافذة متحركة، مش أول ٤ أسابيع من عمر الحساب). يعني كل ما يوم يعدّي، النافذتين بيتزحزحوا مع بعض.
 - بنحسب لكل نافذة: كجم اترمى، عدد قرارات الرمي، الفلوس (السعر اللي المستخدم كتبه، ولو مش مكتوب سعر السوق لكيلو الفئة — ومكتوب إنه تقديري)، وكربون الأكل (وزن كل صنف × كربون كيلو فئته من جدول Poore & Nemecek اللي في `js/data/impact.js`).
 - تحت كل رقم كبير: "أقل ٤٢٪ من خط الأساس" أو "أكتر" — ده اللي بيقيس إذا كان الموقع غيّر سلوك فعلًا.
 - رسم ٨ أسابيع: عمود لكل أسبوع (اترمى / اتبرع بيه)، وأسابيع خط الأساس بلون أفتح.
@@ -99,7 +102,7 @@ cd tests && npm install
 node measure-rescue.mjs
 ```
 
-٢٨ فحص: أرقام اللوحة (خط الأساس ٣ كجم مقابل ١ كجم من سجل معروف)، الفلوس، الكربون، الرسم، الجدول، إن البيانات التجريبية مش بتلمس السجل، فتح نافذة التبرع، الرسالة الجاهزة، لينك واتساب بالأرقام الدولية، وتسجيل الإنقاذ وظهوره في اللوحة.
+٢٨ فحص (وأكتر بعد إضافات ١٩ ديسمبر): أرقام اللوحة (خط الأساس ٣ كجم مقابل ١ كجم من سجل معروف)، الفلوس، الكربون، الرسم، الجدول، إن البيانات التجريبية مش بتلمس السجل، فتح نافذة التبرع، الرسالة الجاهزة، لينك واتساب بالأرقام الدولية، وتسجيل الإنقاذ وظهوره في اللوحة.
 
 ## English summary (for judges)
 
@@ -107,12 +110,14 @@ Baraka × Fridge is a plain HTML/CSS/JS site (no framework, no build step) hoste
 
 **Before this window:** fridge tracking with expiry sorting and used/threw decisions, a 250-recipe library, a charity directory with OpenStreetMap lookup, an impact page, a waste forecast, and a Gemini recipe assistant behind a Cloudflare Worker.
 
-**Added 19–20 December 2026 (commits in this repository are dated accordingly):**
+**Added on 19 December 2026 (the commits in this repository are dated accordingly):**
 
-1. **Waste measurement dashboard** (`js/pages/measure.js`): compares the user's first four weeks of logged decisions (baseline) with the last four weeks. Reports kilograms thrown away, money (the price the user typed, otherwise the Numbeo market price per kg, labelled as an estimate), CO2e (per-kg factors from Poore & Nemecek), a per-food-group table and an eight-week series. Every number is computed from the decision log; there are no hard-coded figures. With less than four weeks of history the dashboard says so instead of inventing a comparison. A clearly labelled sample dataset can be toggled for demos; it is generated in memory and never saved or mixed with the user's log.
+1. **Waste measurement dashboard** (`js/pages/measure.js`): compares the last four weeks of logged decisions with the four weeks immediately before them (a rolling baseline window, not the first four weeks of the account). Reports kilograms thrown away, money (the price the user typed, otherwise the Numbeo market price per kg, labelled as an estimate), CO2e (per-kg factors from Poore & Nemecek), a per-food-group table and an eight-week series. Every number is computed from the decision log; there are no hard-coded figures. With less than four weeks of history the dashboard says so instead of inventing a comparison. A clearly labelled sample dataset can be toggled for demos; it is generated in memory and never saved or mixed with the user's log.
 2. **Donate-instead flow** (`js/rescue.js`): from any item expiring within three days, the user picks a well-known charity, a nearby charity (OpenStreetMap), or a neighbour; the site pre-fills the message and opens WhatsApp (international number) or copies the text. Confirming the handover removes the item and logs the rescued kilograms, which the dashboard counts as rescued rather than wasted. No money and no delivery passes through the site.
 
 Nothing new needs a server, a dependency or a build step.
+
+**Two honest notes for judges.** The Worker's rate limit (20 requests/hour per visitor, 300/day) is kept in the Worker's memory only: it is not shared between instances and it resets on every redeploy, so it is a guard against accidental quota burn, not a security control. And there is no real-user data yet: every figure in the app comes from the user's own log or from the labelled sample dataset.
 
 ---
 
@@ -200,7 +205,7 @@ Nothing new needs a server, a dependency or a build step.
 - السيرفر بيقبل طلبات من موقعك بس (`ALLOWED_ORIGINS`)، وبيحدّد ٢٠ طلب في الساعة لكل زائر و٣٠٠ في اليوم عشان محدش يحرق الحصة.
 - لو الموديل الأساسي مشغول بيجرب الاحتياطي لوحده.
 - اختبار السيرفر من غير Cloudflare ومن غير مفتاح: `node tests/proxy-worker.mjs`.
-- حد العدّاد تقريبي (في الذاكرة، بيتصفر لما Cloudflare تشغّل نسخة جديدة). كفاية يمنع حد يحرق الحصة، بس مش حماية مثالية.
+- **مهم تعرفه:** عدّاد الطلبات (٢٠/ساعة و٣٠٠/يوم) محفوظ **في ذاكرة الـWorker بس، ومش مشترك بين النسخ**. يعني بيتصفّر مع كل نشر جديد (redeploy)، ولو Cloudflare شغّلت أكتر من نسخة في نفس الوقت كل نسخة بتعد لوحدها. كفاية يمنع حد يحرق الحصة بالغلط، بس مش حماية مضمونة.
 
 ---
 
