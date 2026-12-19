@@ -42,7 +42,7 @@ function pageHome() {
     <!-- شريط UNEP تحت الهيرو (مش جواه) عشان مايتداخلش مع الأزرار في أي لغة أو مقاس -->
     <div class="unep-stat">
       <strong>${n(1.05, 2)}</strong><div><b>${l('مليار طن', 'billion tonnes')}</b><span>${l('أكل اترمى في العالم سنة ٢٠٢٢ — بيشمل أجزاء غير قابلة للأكل، وحوالي ٦٠٪ منه هدر منزلي والباقي من المطاعم والتجزئة', 'of food wasted worldwide in 2022 — this includes inedible parts, about 60% of it is household waste and the rest comes from food service and retail')}</span></div>
-      <small>${l('المصدر: UNEP', 'Source: UNEP')}</small>
+      <small><a href="https://www.unep.org/resources/publication/food-waste-index-report-2024" target="_blank" rel="noopener noreferrer">${l('المصدر: UNEP — تقرير مؤشر هدر الأغذية ٢٠٢٤ (بيانات ٢٠٢٢)', 'Source: UNEP — Food Waste Index Report 2024 (2022 data)')}</a></small>
     </div>
 
     ${urgentStrip}
@@ -64,7 +64,8 @@ function pageHome() {
         <div><small>${l('تحديك الحالي', 'Your current challenge')}</small><strong>${l(`${n(Math.min(days, 7))} من ٧ أيام من غير رمي`, `${n(Math.min(days, 7))} of 7 days without waste`)}</strong><button data-act="go" data-page="challenges">${l('كمّل التحدي', 'Continue the challenge')}</button></div>`)}
     </section>
 
-    <p class="home-note">${icon('info', 14)} ${l('أرقام الفلوس والكربون في الموقع تقديرية: سعر السوق للكيلو ومعاملات كربون منشورة. التفاصيل في صفحة تأثيري.', 'The money and carbon figures on the site are estimates: a market price per kg and published carbon factors. Details are on the impact page.')}</p>
+    <p class="home-pointer">${icon('chart', 14)} <span>${l('صفحة «تأثيري» بتعرض أرقامك كلها: كام كجم أكل وفّرت وكام اترمى، والفلوس والكربون، ومقارنة آخر ٤ أسابيع بخط الأساس.', 'The Impact page shows all your numbers: how many kilos you saved and how many you threw away, the money and the carbon, and the last four weeks compared with your baseline.')}</span> <button class="link-button" data-act="go" data-page="impact">${l('افتح صفحة تأثيري', 'Open the Impact page')}</button></p>
+    <p class="home-note">${icon('info', 14)} ${l('أرقام الفلوس والكربون تقديرية (سعر السوق للكيلو ومعاملات كربون منشورة)، ومفيش بيانات مستخدمين حقيقية لحد دلوقتي: كل الأرقام اللي بتشوفها من سجلك إنت أو من بيانات المثال.', 'The money and carbon figures are estimates (a market price per kg and published carbon factors), and there is no real-user data yet: every number you see comes from your own log or from the sample dataset.')}</p>
 
     <section class="how">
       <div class="section-title"><span>${l('ببساطة', 'Simply')}</span><h2>${l('من التلاجة للسفرة.. من غير هدر', 'From fridge to table, with no waste')}</h2></div>
