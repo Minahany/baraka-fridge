@@ -179,7 +179,7 @@ function measureDashboardHtml() {
   return `
     ${pageHead(l('القياس قبل التوقع', 'Measure first'), l('لوحة قياس الهدر', 'Waste measurement dashboard'),
       l('أول ٤ أسابيع = خط الأساس. آخر ٤ أسابيع = وضعك دلوقتي. كل رقم محسوب من قراراتك المسجلة.', 'Your first 4 weeks are the baseline. The last 4 weeks are where you are now. Every number is computed from the decisions you logged.'),
-      `<button class="ghost-button" data-act="measure-demo">${state.measureDemo ? l('رجّع بياناتي', 'Use my data') : l('بيانات مثال', 'Sample data')}</button>`)}
+      state.measureDemo ? '' : `<button class="ghost-button" data-act="measure-demo">${l('بيانات مثال', 'Sample data')}</button>`)}
     ${banner}
     ${collecting}
     <div class="measure-kpis">
