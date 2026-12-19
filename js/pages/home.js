@@ -4,6 +4,8 @@ function pageHome() {
   const foods = state.foods;
   const urgent = foods.filter((f) => daysLeft(f.expiry) <= 3); // spoils within 3 days
   const days = state.challengeDays;
+  // زائر جديد: مفيش أكل ومفيش قرارات — بنعرض خطوة أولى بدل أصفار صامتة
+  const fresh = foods.length === 0 && state.metrics.consumed + state.metrics.wasted === 0;
 
   const urgentStrip = urgent.length > 0 ? `
     <button class="urgent-strip" data-act="go" data-page="fridge">
@@ -36,12 +38,17 @@ function pageHome() {
         </div>
       </div>
       <div class="unep-stat">
-        <strong>${n(1.05, 2)}</strong><div><b>${l('مليار طن', 'billion tonnes')}</b><span>${l('أكل اترمى في العالم سنة ٢٠٢٢', 'of food wasted worldwide in 2022')}</span></div>
+        <strong>${n(1.05, 2)}</strong><div><b>${l('مليار طن', 'billion tonnes')}</b><span>${l('أكل اترمى في العالم سنة ٢٠٢٢ — بيشمل أجزاء غير قابلة للأكل، وحوالي ٦٠٪ منه هدر منزلي والباقي من المطاعم والتجزئة', 'of food wasted worldwide in 2022 — this includes inedible parts, about 60% of it is household waste and the rest comes from food service and retail')}</span></div>
         <small>${l('المصدر: UNEP', 'Source: UNEP')}</small>
       </div>
     </section>
 
     ${urgentStrip}
+
+    ${fresh ? card('first-step', `<span class="first-step-icon">${icon('plus')}</span>
+      <div><h3>${l('ابدأ من خطوة واحدة', 'Start with one step')}</h3>
+      <p>${l('ضيف أول صنف في تلاجتك بتاريخ صلاحيته. بعد كده كل قرار بتاخده — استهلكته، رميته، أو تبرعت بيه — بيبدأ يبني لوحة القياس والأرقام اللي تحت.', 'Add your first item with its expiry date. After that, every decision you take (used it, threw it, donated it) starts building the measurement dashboard and the numbers below.')}</p></div>
+      <button class="primary-button" data-act="add-open">${icon('plus')}${l('ضيف أول صنف', 'Add your first item')}</button>`) : ''}
 
     <section class="quick-grid">
       ${card('quick-card green-card', `
@@ -49,11 +56,13 @@ function pageHome() {
         <div><small>${l('في تلاجتك', 'In your fridge')}</small><strong>${itemsWord(foods.length)}</strong><button data-act="go" data-page="fridge">${l('رتّبهم دلوقتي', 'Organize them now')}</button></div>`)}
       ${card('quick-card', `
         <span class="quick-icon yellow">${icon('wallet')}</span>
-        <div><small>${l('فلوس وفّرتها', 'Money saved')}</small><strong>${moneyFmt(state.metrics.savedMoney)} ${l('جنيه', 'EGP')}</strong><span>${l('باستخدام أكلك بدل رميه', 'by using your food instead of binning it')}</span></div>`)}
+        <div><small>${l('فلوس وفّرتها', 'Money saved')}</small><strong>${fresh ? l('لسه مفيش أرقام', 'No numbers yet') : `${moneyFmt(state.metrics.savedMoney)} ${l('جنيه', 'EGP')}`}</strong><span>${fresh ? l('أول قرار في تلاجتك هيبدأها', 'Your first fridge decision starts it') : l('باستخدام أكلك بدل رميه', 'by using your food instead of binning it')}</span></div>`)}
       ${card('quick-card', `
         <span class="quick-icon soft">${icon('medal')}</span>
         <div><small>${l('تحديك الحالي', 'Your current challenge')}</small><strong>${l(`${n(Math.min(days, 7))} من ٧ أيام من غير رمي`, `${n(Math.min(days, 7))} of 7 days without waste`)}</strong><button data-act="go" data-page="challenges">${l('كمّل التحدي', 'Continue the challenge')}</button></div>`)}
     </section>
+
+    <p class="home-note">${icon('info', 14)} ${l('أرقام الفلوس والكربون في الموقع تقديرية: سعر السوق للكيلو ومعاملات كربون منشورة. التفاصيل في صفحة تأثيري.', 'The money and carbon figures on the site are estimates: a market price per kg and published carbon factors. Details are on the impact page.')}</p>
 
     <section class="how">
       <div class="section-title"><span>${l('ببساطة', 'Simply')}</span><h2>${l('من التلاجة للسفرة.. من غير هدر', 'From fridge to table, with no waste')}</h2></div>
