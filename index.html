@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="Baraka × Fridge">
   <meta property="og:title" content="Baraka × Fridge — measure your food waste, then cut it">
   <meta property="og:description" content="Log what is in your fridge, see the kilos, the money and the CO2 you throw away against your own baseline, and donate food instead of binning it. Arabic/English, plain HTML/CSS/JS.">
-  <meta property="og:url" content="https://minahany.github.io/baraka-fridge/">
+  <meta property="og:url" id="og-url" content="https://minahany.github.io/baraka-fridge/">
   <meta property="og:image" content="https://minahany.github.io/baraka-fridge/assets/logo.png">
   <meta property="og:image:alt" content="Baraka x Fridge logo: a green fridge with a small leaf">
   <meta property="og:locale" content="ar_EG">
@@ -21,6 +21,11 @@
   <meta name="twitter:image" content="https://minahany.github.io/baraka-fridge/assets/logo.png">
   <title>بركة × تلاجة</title>
   <link rel="icon" type="image/png" href="assets/logo.png">
+  <!-- Same page, two languages: the canonical and og:url are updated by main.js to match the language -->
+  <link rel="canonical" id="canonical-link" href="https://minahany.github.io/baraka-fridge/">
+  <link rel="alternate" hreflang="ar" href="https://minahany.github.io/baraka-fridge/">
+  <link rel="alternate" hreflang="en" href="https://minahany.github.io/baraka-fridge/?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://minahany.github.io/baraka-fridge/">
   <!-- Styles -->
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
