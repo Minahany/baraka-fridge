@@ -62,8 +62,8 @@ async function newPage(w = 1366, h = 900) {
   ok('current window = 1 kg thrown (from the log)', /1\.00\s*kg/.test(dash.kpis[0]) && /from 1 throw decisions/.test(dash.kpis[0]), dash.kpis[0])
   ok('baseline window = 3 kg thrown', /3\.00\s*kg/.test(dash.kpis[1]) && /from 3 throw decisions/.test(dash.kpis[1]), dash.kpis[1])
   ok('delta shows less than baseline', /less than baseline/.test(dash.kpis[0]), dash.kpis[0])
-  ok('money = 1 kg × 22 EGP market price for veg', /22\s*EGP/.test(dash.kpis[2]), dash.kpis[2])
-  ok('CO2 = 1 kg × 0.53 for veg', /0\.5\s*kg CO2/.test(dash.kpis[3]) || /0\.53\s*kg CO2/.test(dash.kpis[3]), dash.kpis[3])
+  ok('money = 1 kg × 22 EGP market price for veg, with ≈ because the price was estimated', /≈\s*22\s*EGP/.test(dash.kpis[2]), dash.kpis[2])
+  ok('CO2 = 1 kg × 0.53 for veg, marked as an estimate', /≈\s*0\.5\s*kg CO₂/.test(dash.kpis[3]), dash.kpis[3])
   ok('8 weekly bars', dash.bars === 8, String(dash.bars))
   ok('food-group table has a veg row with baseline 3 and now 1', dash.rows.some((r) => /Vegetables/.test(r) && /3/.test(r)), JSON.stringify(dash.rows))
   ok('rescue card counts the 0.5 kg rescue', /0\.50\s*kg/.test(dash.rescue) && /1 donation/.test(dash.rescue), dash.rescue)
@@ -168,6 +168,87 @@ async function newPage(w = 1366, h = 900) {
   }))
   ok('neighbour message greets the person by name', /Ahmed/.test(r.msg), r.msg.slice(0, 60))
   ok('WhatsApp link is built with the international number', r.href.startsWith('https://wa.me/201012345678?text='), r.href.slice(0, 60))
+  await p.close()
+}
+
+
+// ---- 5) 19 December additions: lang link, Saudi numbers, prediction counter, first step, status icon, about ----
+{
+  // ?lang=en overrides the saved language
+  const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+  await p.evaluateOnNewDocument(() => { localStorage.clear(); localStorage.setItem('baraka-lang', 'ar') })
+  await p.goto(PAGE + '?lang=en'); await sleep(350)
+  const en = await p.evaluate(() => ({ lang: document.documentElement.lang, dir: document.documentElement.dir, nav: document.querySelector('.top-nav button span')?.textContent }))
+  ok('?lang=en switches the interface to English', en.lang === 'en' && en.dir === 'ltr' && en.nav === 'Home', JSON.stringify(en))
+  await p.goto(PAGE + '?lang=ar'); await sleep(350)
+  const ar = await p.evaluate(() => ({ lang: document.documentElement.lang, nav: document.querySelector('.top-nav button span')?.textContent }))
+  ok('?lang=ar switches back to Arabic', ar.lang === 'ar' && ar.nav === 'الرئيسية', JSON.stringify(ar))
+  await p.close()
+}
+{
+  // a fresh visitor gets a first step, not silent zeros
+  const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+  await p.evaluateOnNewDocument(() => { localStorage.clear(); localStorage.setItem('baraka-lang', 'en') })
+  await p.goto(PAGE); await sleep(300)
+  const home = await p.evaluate(() => ({ step: !!document.querySelector('.first-step'), money: document.querySelectorAll('.quick-card')[1]?.innerText.replace(/\n+/g, ' | ') || '' }))
+  ok('new visitor sees a first step instead of zeros', home.step && /No numbers yet/.test(home.money), JSON.stringify(home))
+  // scripts are deferred and the app still booted
+  const defer = await p.evaluate(() => [...document.querySelectorAll('script[src]')].every((s) => s.defer) && !!document.querySelector('.top-nav'))
+  ok('every script tag uses defer and the app still rendered', defer)
+  // the footer says what leaves the device
+  const foot = await p.evaluate(() => document.querySelector('.footer-notes')?.innerText || '')
+  ok('footer explains that the assistant sends fridge names through the Worker', /Cloudflare Worker/.test(foot) && /Gemini/.test(foot), foot.slice(0, 80))
+  // status is never colour alone: the pill carries an icon and a word
+  await p.close()
+  const { p: p2 } = await newPage()
+  await p2.evaluate(() => document.querySelectorAll('.top-nav button')[1].click()); await sleep(250)
+  const pill = await p2.evaluate(() => { const el = document.querySelector('.status-pill'); return { text: el?.innerText.trim(), svg: !!el?.querySelector('svg'), role: el?.getAttribute('role') } })
+  ok('spoilage shows an icon and words, not colour only', pill.svg && /Spoils today/.test(pill.text) && pill.role === 'status', JSON.stringify(pill))
+  await p2.close()
+}
+{
+  // a donation must not count as a used/thrown decision in the forecast
+  const mk = async (log) => {
+    const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+    const soon = iso(1)
+    await p.evaluateOnNewDocument((l, d) => { localStorage.clear(); localStorage.setItem('baraka-lang', 'en'); localStorage.setItem('baraka2-log', JSON.stringify(l)); localStorage.setItem('baraka2-foods', JSON.stringify([{ id: 9, name: 'Tomatoes', qty: [2, 'kg'], expiry: d }])) }, log, soon)
+    await p.goto(PAGE); await sleep(300)
+    await p.evaluate(() => document.querySelectorAll('.top-nav button')[1].click()); await sleep(250)
+    const txt = await p.evaluate(() => document.querySelector('.predict-card')?.innerText.replace(/\s+/g, ' ') || '')
+    await p.close(); return txt
+  }
+  const base = [
+    { ts: Date.now() - 3 * day, kind: 'wasted', kg: 1, cat: 'veg' },
+    { ts: Date.now() - 2 * day, kind: 'saved', kg: 1, cat: 'veg' },
+    { ts: Date.now() - 1 * day, kind: 'saved', kg: 1, cat: 'veg' },
+  ]
+  const withRescue = base.concat([{ ts: Date.now() - day / 2, kind: 'rescued', kg: 2, cat: 'veg' }])
+  const a = await mk(base); const c = await mk(withRescue)
+  ok('a donation does not change the waste forecast', a === c && a.length > 0, a.slice(0, 70) + ' || ' + c.slice(0, 70))
+}
+{
+  // Saudi local numbers become international
+  const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+  await p.evaluateOnNewDocument((s) => { localStorage.clear(); localStorage.setItem('baraka-lang', 'en'); localStorage.setItem('baraka2-foods', JSON.stringify(s.foods)) }, seed)
+  await p.goto(PAGE); await sleep(300)
+  await p.evaluate(() => document.querySelectorAll('.top-nav button')[1].click()); await sleep(250)
+  await p.evaluate(() => document.querySelector('.food-actions button.rescue').click()); await sleep(250)
+  await p.type('#r-phone', '0551234567')
+  await p.evaluate(() => document.querySelector('[data-act="rescue-neighbour"]').click()); await sleep(250)
+  const href = await p.evaluate(() => document.querySelector('.rescue-actions a[href^="https://wa.me"]')?.getAttribute('href') || '')
+  ok('a Saudi local number (05xxxxxxxx) becomes 9665xxxxxxxx', href.startsWith('https://wa.me/966551234567?text='), href.slice(0, 40))
+  await p.close()
+}
+{
+  // the About page separates pre-hackathon work from the hackathon work
+  const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+  await p.evaluateOnNewDocument(() => { localStorage.clear(); localStorage.setItem('baraka-lang', 'en') })
+  await p.goto(PAGE); await sleep(300)
+  await p.evaluate(() => document.querySelectorAll('.top-nav button')[6].click()); await sleep(250)
+  const about = await p.evaluate(() => ({ phases: document.querySelectorAll('.phase-card').length, txt: document.querySelector('.about-phases')?.innerText.replace(/\s+/g, ' ') || '' }))
+  ok('About page has the before/after hackathon section', about.phases === 2 && /19 December 2026/.test(about.txt), JSON.stringify(about).slice(0, 120))
+  // and the UNEP headline is qualified
+  ok('the UNEP figure is qualified (inedible parts, household share)', /inedible/.test(about.txt) || /60%/.test(await p.evaluate(() => document.querySelector('.facts')?.innerText || '')), '')
   await p.close()
 }
 
