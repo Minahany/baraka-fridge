@@ -37,9 +37,10 @@ function rescueMessage(food, toName) {
 function waNumber(phone) {
   let d = String(phone).replace(/[^0-9]/g, '');
   if (!d) return '';
-  if (d.startsWith('00')) d = d.slice(2);
-  if (d.startsWith('0') && d.length === 11) d = '20' + d.slice(1);
-  return d;
+  if (d.startsWith('00')) d = d.slice(2);                 // 0020... -> 20...
+  if (d.startsWith('0') && d.length === 11) return '20' + d.slice(1);  // مصر: 01xxxxxxxxx
+  if (/^05\d{8}$/.test(d)) return '966' + d.slice(1);     // السعودية: 05xxxxxxxx
+  return d;                                                // غير كده: بنسيبه زي ما هو
 }
 
 function rescueStepWho(food) {
@@ -69,6 +70,7 @@ function rescueStepWho(food) {
       <div class="rescue-group-head"><h3>${l('جمعية قريبة مني', 'A charity near me')}</h3></div>
       ${r.busy ? `<p class="near-msg">${l('بندوّر على جمعيات قريبة... (ممكن تاخد لحد ٤٠ ثانية)', 'Looking for nearby charities... (can take up to 40 seconds)')}</p>`
         : placeRows || `<button class="ghost-button" data-act="rescue-near">${icon('pin', 16)}${l('استخدم موقعي', 'Use my location')}</button>`}
+      ${placeRows ? `<p class="rescue-hint">${l('النتايج دي من خريطة OpenStreetMap. وجود الجمعية على الخريطة مش دليل إنها بتقبل أكل — كلّمها الأول.', 'These results come from the OpenStreetMap map. A place appearing on the map is not proof that it accepts food, so contact it first.')}</p>` : ''}
     </div>
     <div class="rescue-group">
       <div class="rescue-group-head"><h3>${l('جار أو حد أعرفه', 'A neighbour or someone I know')}</h3></div>
@@ -76,6 +78,7 @@ function rescueStepWho(food) {
         <input id="r-name" placeholder="${l('الاسم (اختياري)', 'Name (optional)')}" value="${esc(state.rescue.toName)}">
         <input id="r-phone" inputmode="tel" dir="ltr" placeholder="${l('رقم واتساب (اختياري)', 'WhatsApp number (optional)')}" value="${esc(state.rescue.phone)}">
       </div>
+      <p class="rescue-hint">${l('مصر: 01xxxxxxxxx · السعودية: 05xxxxxxxx — بنحوّل الرقم للصيغة الدولية لوحده.', 'Egypt: 01xxxxxxxxx · Saudi Arabia: 05xxxxxxxx — the number is converted to international format for you.')}</p>
       <button class="primary-button full" data-act="rescue-neighbour">${l('كمّل مع الجار', 'Continue with my neighbour')} ${icon('arrow', 16)}</button>
     </div>`;
 }
@@ -97,6 +100,7 @@ function rescueStepMsg(food) {
       <button class="ghost-button" data-act="rescue-copy">${l('انسخ الرسالة', 'Copy the message')}</button>
       <button class="ghost-button" data-act="rescue-back">${l('رجوع', 'Back')}</button>
     </div>
+    ${r.charity ? `<p class="rescue-hint">${l('زرار صفحة الجمعية بيفتح موقع خارجي في تاب جديد.', 'The charity-page button opens an external site in a new tab.')}</p>` : ''}
     <div class="rescue-delivered">
       <p>${l('وصّلت الأكل فعلًا؟ سجّله عشان لوحة القياس تحسبه إنقاذ مش هدر.', 'Actually handed it over? Log it so the dashboard counts it as rescued, not wasted.')}</p>
       <button class="primary-button full" data-act="rescue-log">${icon('check')}${l('تم التسليم — سجّل الإنقاذ', 'Delivered — log the rescue')}</button>
