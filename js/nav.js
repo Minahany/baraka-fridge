@@ -116,7 +116,7 @@ function footerHtml() {
         <p>${l('فريق العمل: مينا هاني', 'Team: Mina Hany')}</p></div>
     </div>
     <div class="footer-notes">
-      <p>${icon('info', 14)} ${l('خصوصيتك: بياناتك بتتحفظ في متصفحك بس، من غير حساب أو سيرفر. الموقع الجغرافي بيُستخدم فقط لو سمحت به لعرض الجمعيات القريبة.', 'Your privacy: your data is saved only in your browser, with no account and no server. Location is used only if you allow it, to show nearby charities.')}</p>
+      <p>${icon('info', 14)} ${l('خصوصيتك: تلاجتك وقراراتك بتتحفظ في متصفحك بس، من غير حساب. حاجة واحدة بتطلع من جهازك: لما تستخدم مساعد الوصفات، اسم الأكل اللي في تلاجتك بيتبعت لسيرفر المشروع (Cloudflare Worker) وبعدها لـ Gemini عشان يكتب الوصفة. مش عايز؟ استخدم مكتبة الوصفات الجاهزة. الموقع الجغرافي بيُستخدم فقط لو سمحت به لعرض الجمعيات القريبة.', 'Your privacy: your fridge and your decisions stay in your browser, with no account. One thing leaves your device: when you use the recipe assistant, the names of the food in your fridge are sent to the project server (a Cloudflare Worker) and on to Gemini so it can write the recipe. If you prefer not to, use the built-in recipe library. Location is used only if you allow it, to show nearby charities.')}</p>
       <p>${icon('info', 14)} ${l('تنبيه: كميات ووقت الوصفات تقديرية، وتاريخ الصلاحية الفعلي على العبوة هو المرجع.', 'Note: recipe amounts and times are estimates, and the expiry date printed on the package is the reference.')}</p>
     </div>
     <div class="footer-bottom"><span>© ${recipeDigits(String(new Date().getFullYear()))} ${l('بركة × تلاجة. جميع الحقوق محفوظة.', 'Baraka × Fridge. All rights reserved.')}</span><button data-act="to-top">${l('للأعلى ↑', 'Back to top ↑')}</button></div>
