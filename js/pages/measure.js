@@ -29,7 +29,7 @@ function measureRows() {
 
 // كل أرقام نافذة زمنية واحدة [from, to)
 function measureWindow(rows, from, to) {
-  const w = { wastedKg: 0, wastedCount: 0, savedKg: 0, rescuedKg: 0, rescuedCount: 0, money: 0, co2: 0, byCat: {}, days: new Set() };
+  const w = { wastedKg: 0, wastedCount: 0, savedKg: 0, rescuedKg: 0, rescuedCount: 0, money: 0, co2: 0, allPriced: true, byCat: {}, days: new Set() };
   rows.forEach((r) => {
     if (r.ts < from || r.ts >= to) return;
     w.days.add(isoOf(r.ts));
@@ -37,6 +37,7 @@ function measureWindow(rows, from, to) {
       w.wastedKg += r.kg;
       w.wastedCount += 1;
       w.money += rowMoney(r);
+      if (r.price == null && r.kg > 0) w.allPriced = false; // فيه سعر متقدّر، فالكارت بياخد ≈
       w.co2 += rowCo2(r);
       const c = w.byCat[r.cat] || (w.byCat[r.cat] = { wastedKg: 0, money: 0, co2: 0, count: 0 });
       c.wastedKg += r.kg; c.money += rowMoney(r); c.co2 += rowCo2(r); c.count += 1;
@@ -171,23 +172,32 @@ function measureDashboardHtml() {
       <span>${n(r.now.co2, 1)}</span></div>`;
   }).join('');
 
+  // خط الأساس محتاج ٧ أيام على الأقل عشان المقارنة تظهر، وأقل من ٢٨ يوم بيبقى "مقارنة أولية"
   const collecting = !m.ready ? `<div class="measure-collect">
       ${icon('clock', 18)}<div><strong>${l('خط الأساس لسه بيتكوّن', 'Your baseline is still forming')}</strong>
       <p>${l(`اللوحة محتاجة ٤ أسابيع من القرارات عشان المقارنة تبقى عادلة. عندك ${n(m.baseDays)} من ${n(MEASURE_DAYS)} يوم. الأرقام اللي تحت بتاعت آخر ٤ أسابيع بس.`, `The dashboard needs 4 weeks of decisions for a fair comparison. You have ${n(m.baseDays)} of ${n(MEASURE_DAYS)} days. The numbers below cover the last 4 weeks only.`)}</p>
+      <div class="measure-progress"><i style="width:${Math.round((m.baseDays / MEASURE_DAYS) * 100)}%"></i></div></div></div>`
+    : m.baseDays < MEASURE_DAYS ? `<div class="measure-collect">
+      ${icon('info', 18)}<div><strong>${l('مقارنة أولية', 'Preliminary comparison')}</strong>
+      <p>${l(`عندك ${n(m.baseDays)} يوم بس من ${n(MEASURE_DAYS)} في خط الأساس، فالمقارنة دي أولية وبتتحسن كل يوم بتسجل فيه.`, `You have only ${n(m.baseDays)} of ${n(MEASURE_DAYS)} days in the baseline, so this comparison is preliminary and gets better with every day you log.`)}</p>
       <div class="measure-progress"><i style="width:${Math.round((m.baseDays / MEASURE_DAYS) * 100)}%"></i></div></div></div>` : '';
+
+  // تنبيه ثابت: الأرقام من السجل، والمقارنة بتتأثر بعدد القرارات
+  const methodNote = `<p class="measure-note">${icon('info', 14)} ${l('الأرقام دي من اللي إنت سجلته، مش قياس للهدر الحقيقي. لو عدد القرارات اللي سجلتها في آخر ٤ أسابيع أقل من الأول، جزء من الفرق ممكن يكون بسبب إنك سجلت أقل مش إنك رميت أقل — عشان كده بنعرض عدد قرارات الرمي جنب كل رقم.', 'These numbers come from what you logged, not from a measurement of real waste. If you logged fewer decisions in the last 4 weeks than in the baseline, part of the difference may be fewer logs rather than less waste, which is why the number of throw decisions is shown next to each figure.')}</p>`;
 
   return `
     ${pageHead(l('القياس قبل التوقع', 'Measure first'), l('لوحة قياس الهدر', 'Waste measurement dashboard'),
-      l('أول ٤ أسابيع = خط الأساس. آخر ٤ أسابيع = وضعك دلوقتي. كل رقم محسوب من قراراتك المسجلة.', 'Your first 4 weeks are the baseline. The last 4 weeks are where you are now. Every number is computed from the decisions you logged.'),
+      l('آخر ٤ أسابيع = وضعك دلوقتي، والـ٤ أسابيع اللي قبلها = خط الأساس. كل رقم محسوب من قراراتك المسجلة، مش من قياس فعلي للهدر.', 'The last 4 weeks are where you are now, and the 4 weeks before them are your baseline. Every number comes from the decisions you logged, not from a measurement of real waste.'),
       state.measureDemo ? '' : `<button class="ghost-button" data-act="measure-demo">${l('بيانات مثال', 'Sample data')}</button>`)}
     ${banner}
     ${collecting}
     <div class="measure-kpis">
       ${kpiCard('waste', 'trash', l('اترمى في آخر ٤ أسابيع', 'Thrown away, last 4 weeks'), kgFmt(m.current.wastedKg), l('كجم', 'kg'), l(`من ${n(m.current.wastedCount)} قرار رمي`, `from ${n(m.current.wastedCount)} throw decisions`), deltaBadge(dWaste))}
       ${kpiCard('', 'chart', l('خط الأساس (٤ أسابيع قبله)', 'Baseline (4 weeks before)'), kgFmt(m.baseline.wastedKg), l('كجم', 'kg'), l(`من ${n(m.baseline.wastedCount)} قرار رمي`, `from ${n(m.baseline.wastedCount)} throw decisions`))}
-      ${kpiCard('money', 'wallet', l('فلوس اترمت في آخر ٤ أسابيع', 'Money thrown away, last 4 weeks'), moneyFmt(m.current.money), l('جنيه', 'EGP'), l('سعرك لو كتبته، أو سعر السوق للكيلو (تقديري)', 'Your typed price, or the market price per kg (estimate)'), deltaBadge(dMoney))}
-      ${kpiCard('waste', 'globe', l('كربون الأكل اللي اترمى', 'Carbon in the food thrown'), n(m.current.co2, 1), l('كجم CO2', 'kg CO2'), l('وزن كل صنف × كربون كيلو فئته', 'each item weight × the CO2 per kg of its group'), deltaBadge(dCo2))}
+      ${kpiCard('money', 'wallet', l('فلوس اترمت في آخر ٤ أسابيع', 'Money thrown away, last 4 weeks'), `${m.current.allPriced ? '' : '≈ '}${moneyFmt(m.current.money)}`, l('جنيه EGP', 'EGP'), l('سعرك لو كتبته، أو سعر السوق للكيلو (تقديري)', 'Your typed price, or the market price per kg (estimate)'), deltaBadge(dMoney))}
+      ${kpiCard('waste', 'globe', l('كربون الأكل اللي اترمى', 'Carbon in the food thrown'), `≈ ${n(m.current.co2, 1)}`, l('كجم CO₂', 'kg CO₂'), l('وزن كل صنف × كربون كيلو فئته', 'each item weight × the CO2 per kg of its group'), deltaBadge(dCo2))}
     </div>
+    ${methodNote}
 
     ${card('rescue-card measure-rescue', `<span class="measure-rescue-icon">${icon('send')}</span>
       <div><h3>${l('اتبرع بدل ما ترمي', 'Donate instead of throwing')}</h3>
