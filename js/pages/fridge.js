@@ -19,7 +19,7 @@ function pageFridge() {
       <span class="status-bar"></span>
       <div class="food-art">${icon(dairy ? 'fridge' : 'leaf')}</div>
       <div class="food-info"><h3>${esc(displayName(food))}</h3><p>${quantityText(food)} <i></i> ${l('الصلاحية', 'Expires')} ${dateText(food.expiry)}</p></div>
-      <span class="status-pill ${status.color}">${icon('clock', 15)}${status.label}</span>
+      <span class="status-pill ${status.color}" role="status">${icon(status.icon, 15)}${status.label}</span>
       <div class="food-actions">
         <button class="consume" data-act="resolve" data-id="${food.id}" data-result="consumed">${icon('check')} ${l('استهلكته', 'Used it')}</button>
         <button class="waste" data-act="resolve" data-id="${food.id}" data-result="wasted">${icon('trash')} ${l('رميته', 'Threw it')}</button>
