@@ -252,6 +252,24 @@ async function newPage(w = 1366, h = 900) {
   await p.close()
 }
 
+{
+  // a full baseline window that has no throw decision says what it actually needs
+  const p = await b.newPage(); await p.setViewport({ width: 1200, height: 900 })
+  await p.evaluateOnNewDocument(() => {
+    localStorage.clear(); localStorage.setItem('baraka-lang', 'en')
+    localStorage.setItem('baraka2-foods', JSON.stringify([]))
+    localStorage.setItem('baraka2-log', JSON.stringify([
+      { ts: Date.now() - 60 * 86400000, kind: 'saved', kg: 1, cat: 'veg', name: 'Tomatoes', price: null },
+      { ts: Date.now() - 5 * 86400000, kind: 'saved', kg: 1, cat: 'veg', name: 'Tomatoes', price: null },
+    ]))
+  })
+  await p.goto(PAGE); await sleep(300)
+  await p.evaluate(() => document.querySelectorAll('.top-nav button')[4].click()); await sleep(300)
+  const txt = await p.evaluate(() => document.querySelector('.measure-collect')?.innerText.replace(/\s+/g, ' ') || '')
+  ok('a full baseline with no throw asks for a logged throw, not 4 more weeks', /no logged throw/.test(txt) && !/needs 4 weeks/.test(txt), txt.slice(0, 110))
+  await p.close()
+}
+
 console.log(`\n${t - f}/${t} passed`)
 await b.close()
 process.exit(f ? 1 : 0)
