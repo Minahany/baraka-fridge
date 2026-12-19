@@ -318,3 +318,20 @@
   .first-step .primary-button { margin-inline-start: 0; width: 100%; justify-content: center; }
   .phases-grid { grid-template-columns: 1fr; }
 }
+
+/* ---- شريط UNEP: بقى عنصر عادي تحت الهيرو، مش مثبت في الركن فوق الأزرار ---- */
+.unep-stat {
+  position: static;
+  inset-inline-end: auto;
+  bottom: auto;
+  margin-top: 14px;
+  min-width: 0;
+  border-radius: 18px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.unep-stat > small { margin-inline-start: auto; }
+@media (max-width: 900px) {
+  .unep-stat { min-width: 0; padding: 15px 17px; }
+  .unep-stat > strong { font-size: 27px; }
+}
