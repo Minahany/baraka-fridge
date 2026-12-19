@@ -16,8 +16,13 @@ function load(key, fallback) {
   }
 }
 
+// ?lang=en أو ?lang=ar في اللينك بتغيّر اللغة (مفيدة للمحكمين وللينكات الإنجليزية)
+const LANG_FROM_URL = new URLSearchParams(location.search).get('lang');
+
 const state = {
-  lang: localStorage.getItem('baraka-lang') === 'en' ? 'en' : 'ar', // interface language
+  lang: LANG_FROM_URL === 'en' || LANG_FROM_URL === 'ar'
+    ? LANG_FROM_URL
+    : (localStorage.getItem('baraka-lang') === 'en' ? 'en' : 'ar'), // interface language
   dark: localStorage.getItem('baraka-dark') === 'true',            // dark theme on/off
   active: 'home',                                                  // which page is open
   foods: load('baraka2-foods', []),                                // the fridge (starts EMPTY)
