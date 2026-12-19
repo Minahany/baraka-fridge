@@ -23,6 +23,7 @@ function pageFridge() {
       <div class="food-actions">
         <button class="consume" data-act="resolve" data-id="${food.id}" data-result="consumed">${icon('check')} ${l('استهلكته', 'Used it')}</button>
         <button class="waste" data-act="resolve" data-id="${food.id}" data-result="wasted">${icon('trash')} ${l('رميته', 'Threw it')}</button>
+        ${daysLeft(food.expiry) <= 3 ? `<button class="rescue" data-act="rescue-open" data-id="${food.id}">${icon('send')} ${l('تبرع بيه', 'Donate it')}</button>` : ''}
       </div>`);
   }).join('');
 
