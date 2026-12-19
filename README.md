@@ -36,13 +36,83 @@ js/pages/fridge.js    my fridge: list, filters, "Used it" / "Threw it" (+ بيس
 js/addfood.js         the "Add food" window with live red/green validation
 js/pages/recipes.js   recipes: matching, best recipe, library (+ كارت المساعد فوق)
 js/pages/donate.js    donate: location, nearby charities, country list
-js/pages/impact.js    impact numbers + 4-week chart (+ كارت الكربون والفلوس + المصادر)
+js/pages/impact.js    impact numbers + 4-week chart (+ كارت الكربون والفلوس + المصادر) + تبويبين: لوحة القياس / ملخص الأثر
+js/pages/measure.js  ⭐ جديد: لوحة قياس الهدر (خط الأساس مقابل آخر ٤ أسابيع) — كل رقم محسوب من state.log
+js/rescue.js         ⭐ جديد: نافذة "تبرع بدل ما ترمي" (جمعية / جمعية قريبة / جار) وتسجيل كيلو الإنقاذ
+css/measure.css      ⭐ جديد: تنسيقات لوحة القياس ونافذة التبرع (style.css زي ما هو)
 js/pages/challenges.js  7-day challenge + badges
 js/pages/about.js     about page
 js/main.js            starts everything: renderApp() + the 4 event listeners
 recipe-data/          source text of the recipes + build_recipes.py that builds js/data/recipes.js
 tests/                puppeteer tests (see below)
 ```
+
+---
+
+# تحديث Arbiter Hacks V1 — ١٩ و٢٠ ديسمبر ٢٠٢٦
+
+المشروع اتقدم بيه في مسابقة **Arbiter Hacks** (مسار Rethinking Waste). القسم ده بيقول بالظبط إيه اللي كان موجود قبل كده وإيه اللي اتضاف في الفترة دي، عشان مفيش حاجة تبان أكتر من حجمها.
+
+## اللي كان موجود قبل ١٩ ديسمبر ٢٠٢٦ (مش جزء من شغل المسابقة)
+
+- التلاجة: إضافة أكل بالوزن أو "مش عارف"، ترتيب حسب الصلاحية، أزرار "استهلكته" / "رميته"، تراجع.
+- مكتبة ٢٥٠ وصفة + مطابقة الوصفات بموجود في التلاجة.
+- صفحة التبرع: قايمة جمعيات مصر والسعودية + بحث OpenStreetMap عن جمعيات قريبة.
+- صفحة "تأثيري": كجم وفلوس وكربون + رسم ٤ أسابيع + المصادر.
+- توقع الهدر (`js/predict.js`) ومساعد الوصفات بالذكاء الاصطناعي (`js/ai.js` عن طريق Cloudflare Worker).
+- كل ده بلاين HTML/CSS/JS على GitHub Pages.
+
+## اللي اتضاف في ١٩–٢٠ ديسمبر (شغل المسابقة، ومسجل في كوميتات بتاريخ ١٩–٢٠ ديسمبر)
+
+### ١) لوحة قياس الهدر — `js/pages/measure.js` + `css/measure.css`
+
+**الفكرة في سطر:** بدل "رميت كام؟"، بنقيس **الفرق**: أول ٤ أسابيع من استخدامك (خط الأساس) مقابل آخر ٤ أسابيع.
+
+- **خط الأساس** = أول ٢٨ يوم من القرارات المسجلة. **الآن** = آخر ٢٨ يوم.
+- بنحسب لكل نافذة: كجم اترمى، عدد قرارات الرمي، الفلوس (السعر اللي المستخدم كتبه، ولو مش مكتوب سعر السوق لكيلو الفئة — ومكتوب إنه تقديري)، وكربون الأكل (وزن كل صنف × كربون كيلو فئته من جدول Poore & Nemecek اللي في `js/data/impact.js`).
+- تحت كل رقم كبير: "أقل ٤٢٪ من خط الأساس" أو "أكتر" — ده اللي بيقيس إذا كان الموقع غيّر سلوك فعلًا.
+- رسم ٨ أسابيع: عمود لكل أسبوع (اترمى / اتبرع بيه)، وأسابيع خط الأساس بلون أفتح.
+- جدول لكل نوع أكل (خضار، فاكهة، ألبان...) بالأرقام والتغيير.
+- **كل رقم محسوب من `state.log`** — نفس السجل اللي بيتكتب من أزرار التلاجة. مفيش رقم ثابت مكتوب في الكود.
+- لو لسه مفيش ٤ أسابيع بيانات: الصفحة بتقول "خط الأساس لسه بيتكوّن" وبتوري شريط تقدم بدل ما تطلّع مقارنة وهمية.
+- زر **"بيانات مثال"**: بيانات بتتولد في المتصفح بس (ومش بتتحفظ ولا بتلمس سجل المستخدم)، وعليها تحذير واضح إنها مثال، عشان تقدر تشوف اللوحة من غير ما تستنى ٨ أسابيع.
+
+### ٢) تبرع بدل الرمي — `js/rescue.js`
+
+- أي صنف قربت صلاحيته (٣ أيام أو أقل) بقى في كارت الأكل زرار **"تبرع بيه"**.
+- النافذة بتسأل: تبعته لمين؟ **جمعية معروفة** (قوايم مصر/السعودية اللي موجودة أصلًا)، **جمعية قريبة** (نفس خدمة OpenStreetMap بتاعة صفحة التبرع)، أو **جار/شخص** (اسم ورقم واتساب).
+- الموقع بيكتب الرسالة (اسم الأكل + الوزن + الصلاحية) ويفتح واتساب برقم دولي (`wa.me`) أو ينسخ الرسالة.
+- لما تضغط **"تم التسليم"**: الصنف بيتشال من التلاجة، والكيلو بيتسجل في السجل بنوع `rescued`، ولوحة القياس بتحسبه **إنقاذ مش هدر**.
+- الموقع مش بياخد فلوس ولا بيوصّل أكل: هو بيجهّز الرسالة ويسجل الإنقاذ بس.
+
+### ٣) تعديلات صغيرة
+
+- `js/pages/fridge.js`: زرار "تبرع بيه" في كارت الأكل.
+- `js/pages/impact.js`: تبويبين — "لوحة القياس" (الجديد) و"ملخص الأثر" (نفس المحتوى القديم زي ما هو).
+- `js/state.js`: حقول جديدة (`measureView`, `measureDemo`, `rescue`) + عدادات الإنقاذ في `metrics`.
+- `css/measure.css`: تنسيقات اللوحة والنافذة + تنسيق الزرار الثانوي `.ghost-button` (كان مستخدم في صفحة التبرع من غير تنسيق).
+
+### إزاي تتأكد بنفسك
+
+```
+cd tests && npm install
+node measure-rescue.mjs
+```
+
+٢٨ فحص: أرقام اللوحة (خط الأساس ٣ كجم مقابل ١ كجم من سجل معروف)، الفلوس، الكربون، الرسم، الجدول، إن البيانات التجريبية مش بتلمس السجل، فتح نافذة التبرع، الرسالة الجاهزة، لينك واتساب بالأرقام الدولية، وتسجيل الإنقاذ وظهوره في اللوحة.
+
+## English summary (for judges)
+
+Baraka × Fridge is a plain HTML/CSS/JS site (no framework, no build step) hosted on GitHub Pages.
+
+**Before this window:** fridge tracking with expiry sorting and used/threw decisions, a 250-recipe library, a charity directory with OpenStreetMap lookup, an impact page, a waste forecast, and a Gemini recipe assistant behind a Cloudflare Worker.
+
+**Added 19–20 December 2026 (commits in this repository are dated accordingly):**
+
+1. **Waste measurement dashboard** (`js/pages/measure.js`): compares the user's first four weeks of logged decisions (baseline) with the last four weeks. Reports kilograms thrown away, money (the price the user typed, otherwise the Numbeo market price per kg, labelled as an estimate), CO2e (per-kg factors from Poore & Nemecek), a per-food-group table and an eight-week series. Every number is computed from the decision log; there are no hard-coded figures. With less than four weeks of history the dashboard says so instead of inventing a comparison. A clearly labelled sample dataset can be toggled for demos; it is generated in memory and never saved or mixed with the user's log.
+2. **Donate-instead flow** (`js/rescue.js`): from any item expiring within three days, the user picks a well-known charity, a nearby charity (OpenStreetMap), or a neighbour; the site pre-fills the message and opens WhatsApp (international number) or copies the text. Confirming the handover removes the item and logs the rescued kilograms, which the dashboard counts as rescued rather than wasted. No money and no delivery passes through the site.
+
+Nothing new needs a server, a dependency or a build step.
 
 ---
 
@@ -221,6 +291,7 @@ node recipe-matching.mjs            # how a recipe is matched to the fridge
 node donation-country.mjs           # donation page by country
 node nearby-charities.mjs           # nearby charity search (fake location)
 node streak.mjs                     # 7-day challenge streak
+node measure-rescue.mjs              # waste dashboard numbers + donate-instead flow (Arbiter Hacks increment)
 node accessibility.mjs              # headings, fonts, buttons
 node ui-basics.mjs                  # search box focus, bell, language, theme, saved data
 node proxy-worker.mjs               # the proxy (proxy/worker.js): origin check, rate limit, schema pass-through (no key needed)
