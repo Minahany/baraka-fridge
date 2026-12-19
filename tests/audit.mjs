@@ -67,6 +67,8 @@ for (const lang of ['en','ar']) {
     if(res==='consumed'){sKg+=kg; money+=(it.price||0); cons++} else {wKg+=kg; was++}
   }
   await nav(p,4); await sleep(300)
+  // the impact page now opens on the measurement dashboard: switch to the summary tab for these checks
+  await p.evaluate(()=>{const t=[...document.querySelectorAll('.measure-tabs button')].find(b=>b.dataset.v==='summary'); if(t) t.click()}); await sleep(250)
   const cards=await p.evaluate(()=>[...document.querySelectorAll('.impact-card')].map(c=>({v:c.querySelector('strong').innerText,p:c.querySelector('p').innerText})))
   const num=s=>Number(s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,]/g,'').replace('٫','.').match(/-?[\d.]+/)[0])
   ok(`B ${lang} saved kg`, Math.abs(num(cards[0].v)-sKg)<0.006+(sKg>=10?0.05:0), `${cards[0].v} exp ${sKg}`)
@@ -97,7 +99,9 @@ for (const lang of ['en','ar']) {
   const now=Date.now(), wk=7*86400000; const log=[]; const exp=[[0,0],[0,0],[0,0],[0,0]]
   for(let i=0;i<60;i++){ const age=rnd()*4.6*wk; const kind=rnd()<.6?'saved':'wasted'; const kg=ri(1,40)/20; log.push({ts:now-age,kind,kg}) }
   const p=await fresh('en',{'baraka2-log':log,'baraka2-metrics':{savedKg:0,wastedKg:0,savedMoney:0,consumed:1,wasted:0,added:1}})
-  await nav(p,4); await sleep(300); const now2=Date.now()
+  await nav(p,4); await sleep(300)
+  await p.evaluate(()=>{const t=[...document.querySelectorAll('.measure-tabs button')].find(b=>b.dataset.v==='summary'); if(t) t.click()}); await sleep(250)
+  const now2=Date.now()
   // expected: weeks index 0..3 = 3..0 weeks ago (end = now - ago*wk); window (end-wk,end]
   const ex=[3,2,1,0].map(ago=>{const end=now2-ago*wk; let s=0,w=0; for(const x of log){ if(x.ts<=end&&x.ts>end-wk){ x.kind==='saved'?s+=x.kg:w+=x.kg } } return [s,w]})
   const peak=Math.max(...ex.flat(),.1)
