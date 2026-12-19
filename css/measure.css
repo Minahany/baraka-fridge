@@ -335,3 +335,39 @@
   .unep-stat { min-width: 0; padding: 15px 17px; }
   .unep-stat > strong { font-size: 27px; }
 }
+
+/* ---- مصدر رقم UNEP على الصفحة الرئيسية: اسم التقرير وسنة البيانات ولينك ---- */
+.unep-stat > small a {
+  color: rgba(255,255,255,.62);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.unep-stat > small a:hover { color: #fff; }
+@media (max-width: 900px) {
+  /* المصدر مش بيتخفي على الموبايل: الرقم من غيره مصدره مش معروف */
+  .unep-stat > small { display: block; margin-inline-start: 0; width: 100%; }
+  .unep-stat > small a { font-size: 11px; }
+}
+
+/* ---- سطر التعريف بصفحة تأثيري على الرئيسية ---- */
+.home-pointer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text);
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 14px;
+  margin: 16px 0 0;
+}
+.home-pointer svg { flex: none; color: var(--green-700); }
+.home-pointer .link-button { margin-inline-start: auto; }
+@media (max-width: 700px) {
+  .home-pointer .link-button { margin-inline-start: 0; }
+}
