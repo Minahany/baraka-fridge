@@ -80,11 +80,22 @@ function impactSummaryHtml() {
         <span class="eyebrow">${l('مقارنة عالمية', 'Global comparison')}</span>
         <h2>${title}</h2>
         <p>${l('متوسط نصيب الفرد عالميًا من هدر الطعام المنزلي حوالي ٧٩ كجم في السنة.', 'The global average household food waste is about 79 kg per person per year.')}</p>
+        <p class="muted">${l('رقم UNEP الكلي (١٫٠٥ مليار طن) بيشمل أجزاء غير قابلة للأكل، وحوالي ٦٠٪ منه هدر منزلي والباقي من المطاعم والتجزئة. الرقم اللي فوق (٧٩ كجم) هو الجزء المنزلي للفرد.', 'The UNEP headline figure (1.05 billion tonnes) includes inedible parts; about 60% of it is household waste and the rest is food service and retail. The figure above (79 kg) is the household part per person.')}</p>
         <div class="compare-row"><span>${l('أنت', 'You')}</span><div><i style="width:${Math.max(2, Math.min(100, (m.wastedKg / 79) * 100))}%"></i></div><b>${kgFmt(m.wastedKg)} ${l('كجم', 'kg')}</b></div>
         <div class="compare-row global"><span>${l('العالم', 'World')}</span><div><i></i></div><b>${n(79)} ${l('كجم', 'kg')}</b></div>
         <div class="good-message">${icon('leaf')}<span><strong>${l('كمّل كده!', 'Keep going!')}</strong> ${l('عاداتك بتوفّر فلوس وموارد.', 'Your habits save money and resources.')}</span></div>`)}
     </div>
 
+    ${card('method-card', `
+      <h2>${l('إزاي بنحسب (وإيه اللي تقديري)', 'How we calculate (and what is an estimate)')}</h2>
+      <ul class="method-list">
+        <li>${icon('scale', 16)}<span>${l('الوزن: الوزن اللي كتبته بنفسك مضبوط. لو اخترت "مش عارف الكمية" بنقدّر وزن القطعة من جدول تقديري — وبنكتب جنبه "تقدير".', 'Weight: a weight you typed is exact. If you picked "I don\'t know", the piece weight comes from an estimate table, and it is labelled as an estimate.')}</span></li>
+        <li>${icon('wallet', 16)}<span>${l('الفلوس: السعر اللي كتبته مضبوط. لو مش مكتوب بنستخدم سعر السوق للكيلو من نومبيو (ديسمبر ٢٠٢٦) وبنكتب ≈.', 'Money: a price you typed is exact. Otherwise we use the Numbeo market price per kg (December 2026) and show ≈.')}</span></li>
+        <li>${icon('globe', 16)}<span>${l('الكربون: وزن كل صنف × كربون كيلو فئته (Poore & Nemecek عن طريق Our World in Data). ده متوسط عالمي للفئة، مش قياس لصنفك.', 'Carbon: each item weight × the CO2 per kg of its food group (Poore & Nemecek via Our World in Data). That is a global average for the group, not a measurement of your item.')}</span></li>
+        <li>${icon('utensils', 16)}<span>${l('الوجبات: ١ وجبة ≈ ٠٫٥ كجم — رقم تقديري للتقريب بس.', 'Meals: 1 meal ≈ 0.5 kg, an estimate used only to give a sense of scale.')}</span></li>
+      </ul>
+      <p class="muted">${l('مفيش بيانات مستخدمين حقيقية لحد دلوقتي: كل الأرقام هنا من سجلك إنت أو من بيانات المثال، مش من دراسة على ناس تانية.', 'There is no real-user data yet: every number here comes from your own log or from the sample dataset, not from a study of other people.')}</p>
+      <p class="muted">${l('ولو الوزن اللي سجلته قل، ده مش دليل لوحده إن الهدر قل: ممكن تكون سجلت قرارات أقل. عشان كده لوحة القياس بتعرض عدد قرارات الرمي جنب كل رقم.', 'And a lower logged weight is not proof on its own that less food was wasted: you may simply have logged fewer decisions, which is why the measurement dashboard shows the number of throw decisions next to every figure.')}</p>`)}
     <div class="sources-card card">
       <h2>${l('مصادر الأرقام', 'Where the numbers come from')}</h2>
       <p>${l('كل رقم في الصفحة دي له مصدر منشور، والروابط اهي:', 'Every number on this page has a published source. Here are the links:')}</p>
