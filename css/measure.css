@@ -263,3 +263,58 @@
   .measure-tabs { width: 100%; }
   .measure-tabs button { flex: 1; text-align: center; }
 }
+
+/* ---- إضافات ١٩ ديسمبر: خطوة أولى للزائر الجديد، ملاحظات المنهج، وقسم "قبل/بعد" ---- */
+.first-step {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 15px;
+  box-shadow: none;
+  background: var(--green-50);
+  border-color: var(--green-100);
+}
+.first-step-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--green-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.first-step h3 { font-size: 15px; font-weight: 800; }
+.first-step p { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-top: 3px; }
+.first-step .primary-button { margin-inline-start: auto; flex: none; }
+.home-note, .measure-note {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+.home-note svg, .measure-note svg { flex: none; margin-top: 2px; }
+.method-card { padding: 21px; margin-top: 15px; }
+.method-card h2 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+.method-list { display: grid; gap: 9px; }
+.method-list li { display: flex; gap: 9px; align-items: flex-start; font-size: 12.5px; line-height: 1.65; color: var(--text); }
+.method-list li svg { flex: none; margin-top: 2px; color: var(--green-700); }
+.method-card .muted { font-size: 11.5px; line-height: 1.65; color: var(--muted); margin-top: 10px; }
+.about-phases { margin-top: 22px; }
+.phases-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin-top: 12px; }
+.phase-card { padding: 18px; box-shadow: none; }
+.phase-card.new { background: var(--green-50); border-color: var(--green-100); }
+.phase-card h3 { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+.phase-card ul { display: grid; gap: 6px; }
+.phase-card li { font-size: 12px; line-height: 1.6; color: var(--muted); padding-inline-start: 13px; position: relative; }
+.phase-card li::before { content: "•"; position: absolute; inset-inline-start: 0; color: var(--green-600); }
+.rescue-hint { font-size: 11px; line-height: 1.6; color: var(--muted); margin: 6px 0 2px; }
+@media (max-width: 700px) {
+  .first-step { flex-wrap: wrap; }
+  .first-step .primary-button { margin-inline-start: 0; width: 100%; justify-content: center; }
+  .phases-grid { grid-template-columns: 1fr; }
+}
