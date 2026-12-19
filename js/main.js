@@ -7,9 +7,19 @@ const PAGES = {
   impact: pageImpact, challenges: pageChallenges, about: pageAbout,
 };
 
+// اللغة في اللينك: الـcanonical و og:url بيتبعوا اللغة الحالية (ar = الصفحة نفسها، en = ?lang=en)
+function updateLangMeta() {
+  const url = state.lang === 'en' ? 'https://minahany.github.io/baraka-fridge/?lang=en' : 'https://minahany.github.io/baraka-fridge/';
+  const canonical = document.getElementById('canonical-link');
+  if (canonical) canonical.setAttribute('href', url);
+  const og = document.getElementById('og-url');
+  if (og) og.setAttribute('content', url);
+}
+
 function renderApp(langChanged) {
   const scrollY = window.scrollY;
   refreshStreak();
+  updateLangMeta();
   // language and theme live on the <html> tag (CSS reads them: .dark, dir="rtl")
   document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.lang = state.lang;
