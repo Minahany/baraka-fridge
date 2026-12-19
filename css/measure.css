@@ -1,0 +1,265 @@
+/* measure.css - تنسيقات لوحة قياس الهدر وخطوة التبرع.
+   ملف منفصل عشان style.css يفضل زي ما هو، والتحميل بيتم من index.html بعد style.css. */
+
+/* ---- تبويبات صفحة تأثيري: الملخص / لوحة القياس ---- */
+.measure-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 5px;
+  margin-bottom: 18px;
+  width: fit-content;
+  max-width: 100%;
+}
+.measure-tabs button {
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.measure-tabs button.active {
+  background: var(--card);
+  color: var(--green-700);
+  box-shadow: 0 2px 8px rgba(22, 69, 48, .08);
+}
+
+/* ---- تحذير وضع البيانات التجريبية ---- */
+.measure-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: #fff6e0;
+  border: 1px solid #f0d79a;
+  color: #6b5217;
+  border-radius: 13px;
+  padding: 13px 15px;
+  margin-bottom: 15px;
+}
+.measure-banner strong { display: block; font-size: 13px; }
+.measure-banner p { font-size: 12px; line-height: 1.55; }
+.measure-banner .ghost-button { margin-inline-start: auto; flex: none; }
+
+/* ---- الكروت الأربعة ---- */
+.measure-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 13px;
+  margin-bottom: 15px;
+}
+.measure-kpi {
+  display: flex;
+  gap: 13px;
+  padding: 19px;
+  box-shadow: none;
+  align-items: flex-start;
+}
+.measure-kpi > span {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--green-100);
+  color: var(--green-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.measure-kpi.waste > span { background: #f8e8e7; color: #b95751; }
+.measure-kpi.money > span { background: #fff2d7; color: #ae770c; }
+.measure-kpi strong { font-size: 23px; line-height: 1.25; }
+.measure-kpi strong em { font-size: 12px; font-style: normal; font-weight: 600; }
+.measure-kpi p { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.delta.down { background: var(--green-100); color: var(--green-700); }
+.delta.up { background: #f8e8e7; color: #b95751; }
+
+/* ---- خط الأساس لسه بيتكوّن ---- */
+.measure-collect {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px;
+  margin-bottom: 15px;
+}
+.measure-collect strong { font-size: 13.5px; display: block; }
+.measure-collect p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.measure-progress {
+  height: 7px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 9px;
+  max-width: 320px;
+}
+.measure-progress i { display: block; height: 100%; background: var(--green-600); border-radius: 999px; }
+
+/* ---- كارت التبرع ---- */
+.measure-rescue {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 19px;
+  margin-bottom: 15px;
+  box-shadow: none;
+  background: var(--green-50);
+  border-color: var(--green-100);
+}
+.measure-rescue-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--green-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.measure-rescue h3 { font-size: 15px; font-weight: 800; }
+.measure-rescue p { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 3px; }
+.measure-rescue .primary-button { margin-inline-start: auto; flex: none; }
+
+/* ---- الرسم البياني: ٨ أسابيع ---- */
+.measure-chart { margin-top: 18px; }
+.measure-bar { width: 11%; }
+.measure-bar .bars { gap: 3px; }
+.measure-bar .bars i.wasted { width: 15px; }
+.measure-bar .bars i.rescued { width: 11px; background: var(--green-600); }
+.measure-bar.base .bars i.wasted { background: #e6c9a8; opacity: .75; }
+.measure-bar.base small { color: var(--muted); }
+.chart-legend i.rescued { background: var(--green-600); }
+.chart-legend i.base { background: #e6c9a8; }
+
+/* ---- جدول الفئات ---- */
+.measure-table .factor-row { grid-template-columns: 1.5fr 1fr 1fr 1fr 1fr 1fr; }
+.measure-row .up { color: #b95751; font-weight: 800; }
+.measure-row .down { color: var(--green-700); font-weight: 800; }
+.sources-card { padding: 21px; }
+.sources-card h2 { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+.sources-card > p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+.measure-empty-actions { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; margin-top: 15px; }
+
+/* ---- زرار ثانوي محايد (كان مستخدم في صفحة التبرع من غير تنسيق) ---- */
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: .18s;
+}
+.ghost-button:hover { border-color: var(--green-600); color: var(--green-700); }
+
+/* ---- زرار "تبرع بيه" في كارت الأكل ---- */
+.food-actions button.rescue {
+  border: 1px solid #b7dec6;
+  background: var(--green-600);
+  color: #fff;
+}
+.food-actions { flex-wrap: wrap; }
+
+/* ---- نافذة التبرع ---- */
+.rescue-modal { width: min(520px, 100%); max-height: min(86vh, 780px); overflow-y: auto; }
+.rescue-item {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  background: var(--green-50);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  margin: 4px 0 10px;
+}
+.rescue-item > span { color: var(--green-700); }
+.rescue-item strong { display: block; font-size: 14px; }
+.rescue-item small { color: var(--muted); font-size: 11.5px; }
+.rescue-lead { font-size: 12.5px; color: var(--muted); line-height: 1.65; margin-bottom: 12px; }
+.rescue-group { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+.rescue-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.rescue-group-head h3 { font-size: 13.5px; font-weight: 800; }
+.rescue-option {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  text-align: start;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  margin-bottom: 7px;
+  transition: .18s;
+}
+.rescue-option:hover { border-color: var(--green-600); background: var(--green-50); }
+.rescue-option-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--green-100);
+  color: var(--green-700);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.rescue-option strong { display: block; font-size: 13px; }
+.rescue-option small { color: var(--muted); font-size: 11px; }
+.rescue-option > svg { margin-inline-start: auto; color: var(--muted); flex: none; }
+.rescue-person { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+.rescue-person input {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 11px;
+  font-size: 13px;
+  background: var(--card);
+}
+.rescue-person input:focus { outline: 2px solid var(--green-600); outline-offset: -1px; }
+.rescue-msg-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+.rescue-msg-label textarea {
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px;
+  font-size: 13px;
+  line-height: 1.7;
+  background: var(--card);
+  resize: vertical;
+}
+.rescue-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0 4px; }
+.rescue-delivered {
+  border-top: 1px dashed var(--line);
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.rescue-delivered p { font-size: 12px; color: var(--muted); line-height: 1.6; margin-bottom: 9px; }
+
+/* ---- الموبايل ---- */
+@media (max-width: 700px) {
+  .measure-kpis { grid-template-columns: 1fr; }
+  .measure-rescue { flex-wrap: wrap; }
+  .measure-rescue .primary-button { margin-inline-start: 0; width: 100%; justify-content: center; }
+  .measure-table .factor-row { grid-template-columns: 1.4fr 1fr 1fr 1fr; font-size: 11.5px; }
+  .measure-table .factor-row span:nth-child(5), .measure-table .factor-row span:nth-child(6) { display: none; }
+  .rescue-person { grid-template-columns: 1fr; }
+  .measure-tabs { width: 100%; }
+  .measure-tabs button { flex: 1; text-align: center; }
+}
