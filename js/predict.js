@@ -24,10 +24,12 @@ function wasteHistory() {
   rows.forEach((x) => {
     const cat = x.cat || 'other';
     if (!byCat[cat]) byCat[cat] = { saved: 0, wasted: 0 };
+    // التبرع (rescued) مش قرار "استهلكته" ولا "رميته": بيخرج من حساب نسبة الهدر خالص
     if (x.kind === 'wasted') { byCat[cat].wasted += x.kg; total.wasted += x.kg; }
-    else { byCat[cat].saved += x.kg; total.saved += x.kg; }
+    else if (x.kind === 'saved') { byCat[cat].saved += x.kg; total.saved += x.kg; }
   });
-  return { rows, byCat, total, count: rows.length };
+  const decisions = rows.filter((x) => x.kind === 'saved' || x.kind === 'wasted');
+  return { rows: decisions, byCat, total, count: decisions.length };
 }
 
 // نسبة الهدر في فئة: من كل اللي سجلته فيها، قد إيه اترمى؟ (من 0 لـ 1)
