@@ -175,11 +175,16 @@ function measureDashboardHtml() {
       <span>${n(r.now.co2, 1)}</span></div>`;
   }).join('');
 
-  // خط الأساس محتاج ٧ أيام على الأقل عشان المقارنة تظهر، وأقل من ٢٨ يوم بيبقى "مقارنة أولية"
-  const collecting = !m.ready ? `<div class="measure-collect">
+  // المقارنة محتاجة شرطين مع بعض: ٧ أيام على الأقل، وقرار رمي واحد على الأقل في نافذة خط الأساس.
+  // لو النافذة كاملة ومفيش فيها ولا رمي، الرسالة لازم تقول الحاجة الناقصة فعلًا، مش إنها محتاجة ٤ أسابيع.
+  const fullBaselineNoThrow = m.baseDays >= MEASURE_DAYS && m.baseline.wastedCount === 0;
+  const collecting = !m.ready ? (fullBaselineNoThrow ? `<div class="measure-collect">
+      ${icon('info', 18)}<div><strong>${l('مفيش قرار رمي في خط الأساس', 'No throws logged in your baseline')}</strong>
+      <p>${l('الأربع أسابيع اللي قبل كده مفيهاش ولا قرار رمي متسجل، فمفيش رقم نقارن بيه لسه. المقارنة بتظهر أول ما يتسجل قرار رمي واحد على الأقل في النافذة دي. الأرقام اللي تحت بتاعت آخر ٤ أسابيع بس.', 'Your earlier 4 weeks have no logged throw, so there is nothing to compare against yet. The comparison appears once at least one throw is logged in that window. The numbers below cover the last 4 weeks only.')}</p></div></div>`
+    : `<div class="measure-collect">
       ${icon('clock', 18)}<div><strong>${l('خط الأساس لسه بيتكوّن', 'Your baseline is still forming')}</strong>
       <p>${l(`اللوحة محتاجة ٤ أسابيع من القرارات عشان المقارنة تبقى عادلة. عندك ${n(m.baseDays)} من ${n(MEASURE_DAYS)} يوم. الأرقام اللي تحت بتاعت آخر ٤ أسابيع بس.`, `The dashboard needs 4 weeks of decisions for a fair comparison. You have ${n(m.baseDays)} of ${n(MEASURE_DAYS)} days. The numbers below cover the last 4 weeks only.`)}</p>
-      <div class="measure-progress"><i style="width:${Math.round((m.baseDays / MEASURE_DAYS) * 100)}%"></i></div></div></div>`
+      <div class="measure-progress"><i style="width:${Math.round((m.baseDays / MEASURE_DAYS) * 100)}%"></i></div></div></div>`)
     : m.baseDays < MEASURE_DAYS ? `<div class="measure-collect">
       ${icon('info', 18)}<div><strong>${l('مقارنة أولية', 'Preliminary comparison')}</strong>
       <p>${l(`عندك ${n(m.baseDays)} يوم بس من ${n(MEASURE_DAYS)} في خط الأساس، فالمقارنة دي أولية وبتتحسن كل يوم بتسجل فيه.`, `You have only ${n(m.baseDays)} of ${n(MEASURE_DAYS)} days in the baseline, so this comparison is preliminary and gets better with every day you log.`)}</p>
