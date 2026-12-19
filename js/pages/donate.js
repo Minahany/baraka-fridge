@@ -52,7 +52,7 @@ function pageDonate() {
       <div><h3>${l('دوّر على جمعيات قريبة منك', 'Find charities close to you')}</h3><p>${l('هنطلب إذن موقعك مرة واحدة. الموقع بيتبعت لخدمة خرائط OpenStreetMap المفتوحة عشان تجيب الجمعيات القريبة، ومبنخزّنوش.', 'We ask for your location once. It is sent to the open OpenStreetMap service to find nearby charities, and we never store it.')}</p></div>
       <button class="primary-button" data-act="near-run" ${busy ? 'disabled' : ''}>${icon('pin')}${busy ? l('بندوّر...', 'Searching...') : d.state === 'idle' ? l('استخدم موقعي', 'Use my location') : l('دوّر تاني', 'Search again')}</button>`)}
     ${msg}${nearby}${picker}${other}${known}
-    <p class="donation-hint">${icon('info')} ${l('تواصل مع الجهة قبل ما توصّل أي أكل عشان تتأكد من شروط الاستلام. البيانات من OpenStreetMap وممكن تكون ناقصة أو قديمة.', 'Contact the charity before delivering food to check its rules. Data comes from OpenStreetMap and may be incomplete or outdated.')}</p>
+    <p class="donation-hint">${icon('info')} ${l('اللينكات دي بتفتح مواقع خارجية (موقع الجمعية أو الخريطة) في تاب جديد. تواصل مع الجهة قبل ما توصّل أي أكل عشان تتأكد من شروط الاستلام. البيانات من OpenStreetMap وممكن تكون ناقصة أو قديمة، ووجود الجهة على الخريطة مش دليل إنها بتقبل أكل.', 'These links open external sites (the charity website or the map) in a new tab. Contact the charity before delivering food to check its rules. Data comes from OpenStreetMap and may be incomplete or outdated, and a place appearing on the map is not proof that it accepts food.')}</p>
   </div>`;
 }
 
