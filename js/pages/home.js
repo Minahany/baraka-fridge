@@ -37,11 +37,13 @@ function pageHome() {
           <div class="produce produce-a"></div><div class="produce produce-b"></div><div class="produce produce-c"></div>
         </div>
       </div>
-      <div class="unep-stat">
-        <strong>${n(1.05, 2)}</strong><div><b>${l('مليار طن', 'billion tonnes')}</b><span>${l('أكل اترمى في العالم سنة ٢٠٢٢ — بيشمل أجزاء غير قابلة للأكل، وحوالي ٦٠٪ منه هدر منزلي والباقي من المطاعم والتجزئة', 'of food wasted worldwide in 2022 — this includes inedible parts, about 60% of it is household waste and the rest comes from food service and retail')}</span></div>
-        <small>${l('المصدر: UNEP', 'Source: UNEP')}</small>
-      </div>
     </section>
+
+    <!-- شريط UNEP تحت الهيرو (مش جواه) عشان مايتداخلش مع الأزرار في أي لغة أو مقاس -->
+    <div class="unep-stat">
+      <strong>${n(1.05, 2)}</strong><div><b>${l('مليار طن', 'billion tonnes')}</b><span>${l('أكل اترمى في العالم سنة ٢٠٢٢ — بيشمل أجزاء غير قابلة للأكل، وحوالي ٦٠٪ منه هدر منزلي والباقي من المطاعم والتجزئة', 'of food wasted worldwide in 2022 — this includes inedible parts, about 60% of it is household waste and the rest comes from food service and retail')}</span></div>
+      <small>${l('المصدر: UNEP', 'Source: UNEP')}</small>
+    </div>
 
     ${urgentStrip}
 
