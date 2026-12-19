@@ -77,7 +77,7 @@ tests/                puppeteer tests (see below)
 - رسم ٨ أسابيع: عمود لكل أسبوع (اترمى / اتبرع بيه)، وأسابيع خط الأساس بلون أفتح.
 - جدول لكل نوع أكل (خضار، فاكهة، ألبان...) بالأرقام والتغيير.
 - **كل رقم محسوب من `state.log`** — نفس السجل اللي بيتكتب من أزرار التلاجة. مفيش رقم ثابت مكتوب في الكود.
-- لو لسه مفيش ٤ أسابيع بيانات: الصفحة بتقول "خط الأساس لسه بيتكوّن" وبتوري شريط تقدم بدل ما تطلّع مقارنة وهمية.
+- المقارنة بتظهر أول ما يكون عندك ٧ أيام من القرارات، وبتتسمى "مقارنة أولية" لحد ما خط الأساس يكمل ٢٨ يوم. أقل من ٧ أيام: الصفحة بتقول "خط الأساس لسه بيتكوّن" وبتوري شريط تقدم بدل ما تطلّع مقارنة.
 - زر **"بيانات مثال"**: بيانات بتتولد في المتصفح بس (ومش بتتحفظ ولا بتلمس سجل المستخدم)، وعليها تحذير واضح إنها مثال، عشان تقدر تشوف اللوحة من غير ما تستنى ٨ أسابيع.
 
 ### ٢) تبرع بدل الرمي — `js/rescue.js`
@@ -112,7 +112,7 @@ Baraka × Fridge is a plain HTML/CSS/JS site (no framework, no build step) hoste
 
 **Added on 19 December 2026 (the commits in this repository are dated accordingly):**
 
-1. **Waste measurement dashboard** (`js/pages/measure.js`): compares the last four weeks of logged decisions with the four weeks immediately before them (a rolling baseline window, not the first four weeks of the account). Reports kilograms thrown away, money (the price the user typed, otherwise the Numbeo market price per kg, labelled as an estimate), CO2e (per-kg factors from Poore & Nemecek), a per-food-group table and an eight-week series. Every number is computed from the decision log; there are no hard-coded figures. With less than four weeks of history the dashboard says so instead of inventing a comparison. A clearly labelled sample dataset can be toggled for demos; it is generated in memory and never saved or mixed with the user's log.
+1. **Waste measurement dashboard** (`js/pages/measure.js`): compares the last four weeks of logged decisions with the four weeks immediately before them (a rolling baseline window, not the first four weeks of the account). Reports kilograms thrown away, money (the price the user typed, otherwise the Numbeo market price per kg, labelled as an estimate), CO2e (per-kg factors from Poore & Nemecek), a per-food-group table and an eight-week series. Every number is computed from the decision log; there are no hard-coded figures. The comparison appears as soon as there are 7 days of history, and it is labelled preliminary until the baseline window holds a full 28 days; below 7 days the dashboard says the baseline is still forming instead of showing a comparison. A clearly labelled sample dataset can be toggled for demos; it is generated in memory and never saved or mixed with the user's log.
 2. **Donate-instead flow** (`js/rescue.js`): from any item expiring within three days, the user picks a well-known charity, a nearby charity (OpenStreetMap), or a neighbour; the site pre-fills the message and opens WhatsApp (international number) or copies the text. Confirming the handover removes the item and logs the rescued kilograms, which the dashboard counts as rescued rather than wasted. No money and no delivery passes through the site.
 
 Nothing new needs a server, a dependency or a build step.
