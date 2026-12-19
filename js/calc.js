@@ -1,8 +1,10 @@
 // calc.js - the formulas of the site: how much a food weighs, and the impact numbers.
 // Weights typed by the user (kg or g) are EXACT. "I don't know" uses a typical piece weight = an ESTIMATE.
 
-const PIECE_KG = 0.25; // default weight of one piece when we know nothing else
-const MEAL_KG = 0.5;   // estimate: one meal is about 0.5 kg of food
+// أرقام تقديرية (مش منشورة): بنستخدمها بس لما المستخدم يقول "مش عارف الكمية".
+// مكتوب جنبها في الصفحات إنها تقدير، ومفيش مصدر علمي ليها.
+const PIECE_KG = 0.25; // تقدير: وزن القطعة الواحدة لما منعرفش نوعها
+const MEAL_KG = 0.5;   // تقدير: الوجبة الواحدة حوالي ٠٫٥ كجم أكل
 
 // Units kept for old saved data: kg of one unit
 const UNIT_KG = { kg: 1, g: 0.001, liter: 1, ml: 0.001, pcs: PIECE_KG, pack: PIECE_KG, auto: PIECE_KG };
@@ -48,11 +50,16 @@ function quantityText(food) {
 }
 
 // Colour + label of the status pill: red (<= 1 day), yellow (<= 3 days), green
+// لون + نص + أيقونة: الحالة عمرها ما بتوصل باللون لوحده (مهم لعمى الألوان وللقارئ الشاشي)
 function statusFor(food) {
   const days = daysLeft(food.expiry);
   if (days <= 1) {
-    return { color: 'red', label: days < 0 ? l('انتهت الصلاحية', 'Expired') : days === 0 ? l('هيبوظ النهارده', 'Spoils today') : l('هيبوظ بكرة', 'Spoils tomorrow') };
+    return {
+      color: 'red',
+      icon: 'bell',
+      label: days < 0 ? l('انتهت الصلاحية', 'Expired') : days === 0 ? l('هيبوظ النهارده', 'Spoils today') : l('هيبوظ بكرة', 'Spoils tomorrow'),
+    };
   }
   const label = state.lang === 'ar' ? `فاضل ${dayWord(days)}` : `${dayWord(days)} left`;
-  return { color: days <= 3 ? 'yellow' : 'green', label };
+  return { color: days <= 3 ? 'yellow' : 'green', icon: days <= 3 ? 'clock' : 'check', label };
 }
