@@ -3607,41 +3607,32 @@ select option:checked, select option:hover {
   opacity: .45;
 }
 
-.unit-toggle {
-  display: flex;
+/* the unit list next to the amount: six units, so it is a list and not a row of buttons */
+.unit-select {
+  flex: none;
+  height: 44px;
+  min-height: 44px;
+  max-width: 46%;
   border: 1.5px solid var(--green-600);
   border-radius: 12px;
-  overflow: hidden;
-  flex: none;
-}
-
-.unit-toggle button {
-  border: 0;
-  background: #eef7f1;
-  color: #123a2a;
-  padding: 0 16px;
+  padding: 0 10px;
   font-weight: 800;
+  font-size: 13.5px;
   cursor: pointer;
+  outline: none;
 }
 
-.unit-toggle button.on {
-  background: #1f7a4d;
-  color: #fff;
+.unit-select:focus-visible {
+  box-shadow: 0 0 0 3px var(--green-100);
 }
 
-.unit-toggle button:disabled {
+.unit-select:disabled {
   opacity: .45;
   cursor: not-allowed;
 }
 
-.dark .unit-toggle button {
-  background: #1f3a2c;
-  color: #eaf7ee;
-}
-
-.dark .unit-toggle button.on {
-  background: #3bb273;
-  color: #06170f;
+.dark .unit-select {
+  border-color: #3bb273;
 }
 
 .unknown-check {

@@ -52,7 +52,7 @@ for (const lang of ['en','ar']) {
     const u=unitsList[ri(0,2)]; const amt=u==='auto'?1:(u==='g')?ri(50,900): (rnd()<.5?ri(1,9):ri(1,40)/4); const price=rnd()<.7? ri(5,300)/ (rnd()<.5?1:4):null
     await p.evaluate(()=>document.querySelector('.page-head .primary-button').click()); await sleep(120)
     const ins=await p.$$('.modal input[type=text],.modal input:not([type])'); await ins[0].type('Rice'+i)
-    if(u==='auto') await p.click('.unknown-check input'); else if(u==='g') await p.click('.unit-toggle button[data-u=g]')
+    if(u==='auto') await p.click('.unknown-check input'); else if(u==='g') await p.select('#f-unit','g')
     let amtStr=String(amt); if(lang==='ar') amtStr=amtStr.replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]).replace('.','٫')
     if(u!=='auto') await ins[1].type(amtStr); if(price!==null) await ins[2].type(String(price))
     await p.evaluate(()=>document.querySelector('.modal .primary-button').click()); await sleep(120)

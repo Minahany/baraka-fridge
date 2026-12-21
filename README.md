@@ -288,7 +288,9 @@ Language: `l('عربي','English')` everywhere. Dark mode: class `dark` on `<htm
 
 ## Calculations (الحسابات)
 
-- kg or g typed by the user: exact. "I don't know": one typical piece (estimate, the form says so).
+- kg or g typed by the user: exact. A litre counts as a kilo and a millilitre as a gram (an approximation, and the form says so next to the field).
+- Pieces and packs: the number typed × a typical weight for that food (`PIECE_BY_KEY` / `PIECE_BY_CAT` in `js/calc.js`), or 0.25 kg when the food is not in either table. Always an estimate, and the form says so.
+- "I don't know": one typical piece of that food (estimate).
 - Meals = kg / 0.5 (estimate). Money saved = the price the user typed.
 - **جديد — توقع الهدر:** نسبة الهدر للفئة = اترمى ÷ (اترمى + اتستخدم) في آخر ٤ أسابيع،
   والتوقع = مجموع (وزن الصنف × نسبة هدر فئته) للأصناف اللي باقي لها ٧ أيام أو أقل.

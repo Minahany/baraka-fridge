@@ -113,7 +113,7 @@ function scanRowHtml(it, i) {
   else basis = `<span class="scan-basis unsure">${icon('info', 13)} ${l('مش متأكد — حدد التاريخ بنفسك', 'Not sure, pick the date yourself')}</span>`;
   const qty = it.quantity === null || it.quantity === undefined ? '' : String(it.quantity);
   const unit = it.unit || 'pcs';
-  const unitOptions = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack']
+  const unitOptions = MANUAL_UNITS
     .map((u) => `<option value="${u}"${u === unit ? ' selected' : ''}>${l(UNIT_NAMES[u][0], UNIT_NAMES[u][1])}</option>`).join('');
   const warn = `<div class="scan-row-msg" data-msg-for="${i}">${scanRowMsgHtml(it, i)}</div>`;
   return `

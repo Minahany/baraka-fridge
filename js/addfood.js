@@ -35,16 +35,15 @@ function addFormHtml() {
       </div>
       ${scanBlockHtml()}
       <label id="lab-name">${l('اسم الأكل', 'Food name')}<input id="f-name" value="" placeholder="${l('مثال: زبادي', 'e.g. Yogurt')}"></label>
-      <label id="lab-amount">${l('عندك كام كيلو؟', 'How much do you have?')}
+      <label id="lab-amount">${l('عندك كام؟', 'How much do you have?')}
         <div class="weight-row">
-          <input id="f-amount" inputmode="decimal" placeholder="${l('مثال: ١٫٥', 'e.g. 1.5')}">
-          <div class="unit-toggle" role="group" aria-label="${l('الوحدة', 'Unit')}">
-            <button type="button" data-act="unit" data-u="kg">${l('كجم', 'kg')}</button>
-            <button type="button" data-act="unit" data-u="g">${l('جم', 'g')}</button>
-          </div>
+          <input id="f-amount" inputmode="decimal" placeholder="${amountPlaceholder()}">
+          <select id="f-unit" class="unit-select" aria-label="${l('الوحدة', 'Unit')}">
+            ${MANUAL_UNITS.map((u) => `<option value="${u}"${u === form.unit ? ' selected' : ''}>${l(UNIT_NAMES[u][0], UNIT_NAMES[u][1])}</option>`).join('')}
+          </select>
         </div>
       </label>
-      <label class="unknown-check"><input id="f-unknown" type="checkbox"> <span>${l('مش عارف عندي كام كيلو (احسبها تلقائي)', "I don't know how many kg (estimate it for me)")}</span></label>
+      <label class="unknown-check"><input id="f-unknown" type="checkbox"> <span>${l('مش عارف الكمية (احسبها تلقائي)', "I don't know the amount (estimate it for me)")}</span></label>
       <label id="lab-price">${l('السعر بالجنيه (اختياري)', 'Price in EGP (optional)')}<input id="f-price" inputmode="decimal" placeholder="${l('مثال: ٣٥', 'e.g. 35')}"></label>
       <label id="lab-expiry">${l('تاريخ الصلاحية', 'Expiry date')}<input id="f-expiry" type="date" value="${form.expiry}"></label>
       <p class="form-hint">${icon('info', 16)} ${l('هنفكّرك قبل ما الصلاحية تخلص.', "We'll remind you before it expires.")}</p>
@@ -60,7 +59,7 @@ function validateForm() {
   if (!name) e.name = l('اكتب اسم الأكل الأول.', 'Please type the food name.');
   else if (keysForName(name).length === 0) e.name = l(`«${name}» مش مكوّن أكل معروف عندنا. جرّب اسم زي طماطم أو لبن أو بيض.`, `"${name}" is not a recognized food ingredient. Try a name like tomato, milk or eggs.`);
   if (!form.unknown) {
-    if (!form.amount.trim()) e.amount = l('اكتب الوزن، أو علّم على "مش عارف".', 'Type the weight, or tick "I don\'t know".');
+    if (!form.amount.trim()) e.amount = l('اكتب الكمية، أو علّم على "مش عارف".', 'Type the amount, or tick "I don\'t know".');
     else if (parseNum(form.amount) === null) e.amount = l('اكتب رقم أكبر من صفر، زي ٢ أو ٠٫٥.', 'Enter a number above zero, like 2 or 0.5.');
   }
   if (form.price.trim() && parseNum(form.price) === null) e.price = l('السعر لازم يكون رقم أكبر من صفر، أو سيبه فاضي.', 'The price must be a number above zero, or leave it empty.');
@@ -72,7 +71,7 @@ function validateForm() {
 // The green text of each field
 const OK_TEXT = {
   name: ['✓ مكوّن معروف', '✓ Recognized ingredient'],
-  amount: ['✓ الوزن تمام', '✓ Weight looks good'],
+  amount: ['✓ الكمية تمام', '✓ Amount looks good'],
   price: ['✓ السعر تمام', '✓ Price looks good'],
   expiry: ['✓ التاريخ تمام', '✓ Date looks good'],
 };
@@ -107,17 +106,15 @@ function updateForm() {
     if (bad) input.setAttribute('aria-invalid', 'true');
     input.setAttribute('aria-describedby', 'err-' + k);
   }
-  // weight field + unit buttons
+  // amount field + the unit list
   const amount = document.getElementById('f-amount');
+  const unitSelect = document.getElementById('f-unit');
   amount.disabled = form.unknown;
   if (form.unknown) amount.value = '';
-  amount.placeholder = form.unit === 'g' ? l('مثال: ٥٠٠', 'e.g. 500') : l('مثال: ١٫٥', 'e.g. 1.5');
-  document.querySelectorAll('.unit-toggle button').forEach((b) => {
-    b.classList.toggle('on', b.dataset.u === form.unit);
-    b.setAttribute('aria-pressed', String(b.dataset.u === form.unit));
-    b.disabled = form.unknown;
-  });
-  // "Calculated weight" line
+  amount.placeholder = amountPlaceholder();
+  unitSelect.value = form.unit;
+  unitSelect.disabled = form.unknown;
+  // what the typed number weighs in kg (the unit the impact numbers use)
   const oldPreview = document.querySelector('.weight-preview');
   if (oldPreview) oldPreview.remove();
   const a = form.unknown ? 1 : parseNum(form.amount);
@@ -125,9 +122,32 @@ function updateForm() {
     const kg = foodKg({ name: form.name, qty: [a, form.unknown ? 'auto' : form.unit] });
     const p = document.createElement('p');
     p.className = 'weight-preview';
-    p.textContent = `${l(`الوزن المحسوب: ${kg.toLocaleString('ar-EG', { maximumFractionDigits: 3 })} كجم`, `Calculated weight: ${kg} kg`)} ${form.unknown ? l('(تقدير تلقائي)', '(automatic estimate)') : l('(من اللي كتبته)', '(from what you typed)')}`;
+    p.textContent = previewLine(a, kg);
     document.querySelector('.unknown-check').after(p);
   }
+}
+
+// An example that fits the chosen unit (a half kilo is 1.5 kg, but 500 g and 5 pieces)
+function amountPlaceholder() {
+  const ex = { kg: ['١٫٥', '1.5'], g: ['٥٠٠', '500'], liter: ['١', '1'], ml: ['٥٠٠', '500'], pcs: ['٥', '5'], pack: ['٢', '2'] }[form.unit] || ['١٫٥', '1.5'];
+  return l(`مثال: ${ex[0]}`, `e.g. ${ex[1]}`);
+}
+
+// One line under the amount: what this becomes in kg, and how sure we are of it.
+// kg and g are exact. A litre is counted as a kilo (an approximation, said so).
+// Pieces and packs use a typical weight for that food, which is an estimate, said so.
+function previewLine(a, kg) {
+  const kgTxt = `${n(kg, kg < 10 ? 2 : 1)} ${l('كجم', 'kg')}`;
+  if (form.unknown) return l(`الوزن المحسوب: ${kgTxt} (تقدير تلقائي)`, `Calculated weight: ${kgTxt} (automatic estimate)`);
+  if (form.unit === 'kg' || form.unit === 'g') {
+    return l(`الوزن: ${kgTxt} (من اللي كتبته)`, `Weight: ${kgTxt} (from what you typed)`);
+  }
+  const amtTxt = n(a, Number.isInteger(a) ? 0 : 2);
+  const unitTxt = UNIT_NAMES[form.unit][state.lang === 'ar' ? 0 : 1];
+  const why = form.unit === 'liter' || form.unit === 'ml'
+    ? l('اللتر بنحسبه كيلو تقريبًا', 'a litre is counted as about a kilo')
+    : l('تقدير وزن الوحدة الواحدة', 'estimated weight of one unit');
+  return `${amtTxt} ${unitTxt} ≈ ${kgTxt} (${why})`;
 }
 
 // ---- events inside the window ----
@@ -140,6 +160,7 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
   if (id === 'f-price') { form.price = ev.target.value; form.touched.price = true; }
   if (id === 'f-expiry') { form.expiry = ev.target.value; form.touched.expiry = true; }
   if (id === 'f-unknown') { form.unknown = ev.target.checked; form.touched.amount = true; }
+  if (id === 'f-unit') form.unit = ev.target.value;
   updateForm();
 });
 // click on the dark area around the window closes it
@@ -175,4 +196,8 @@ document.getElementById('modal-root').addEventListener('submit', (ev) => {
 
 ACTIONS['add-open'] = () => openAddForm();
 ACTIONS['add-close'] = () => closeAddForm();
-ACTIONS.unit = (el) => { if (form && !form.unknown) { form.unit = el.dataset.u; updateForm(); } };
+// the unit list also fires 'change' in every browser, so listen for it too
+// (an <option> picked with the keyboard or the mouse always lands here)
+document.getElementById('modal-root').addEventListener('change', (ev) => {
+  if (form && ev.target.id === 'f-unit') { form.unit = ev.target.value; updateForm(); }
+});
