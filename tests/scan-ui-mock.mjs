@@ -128,16 +128,17 @@ ok('the edited name is the one saved', foods.some((x) => x.name === 'لبن جه
 ok('the metrics count the additions', await p.evaluate(() => state.metrics.added) === 2)
 
 // الطريق اليدوي زي ما هو: نفتح النافذة ونضيف بالكتابة
-await p.evaluate(() => { document.querySelector('[data-act="scan-clear"]').click() })
-await new Promise((r) => setTimeout(r, 200))
-await p.evaluate(() => { closeAddForm(); navigate('fridge') })
+// الطريق اليدوي: صفحة جديدة من غير أي حالة من الفحص، عشان نتأكد إنه شغال لوحده
+await p.reload({ waitUntil: 'load' })
+await new Promise((r) => setTimeout(r, 400))
+await p.evaluate(() => { navigate('fridge') })
 await new Promise((r) => setTimeout(r, 300))
 await p.evaluate(() => document.querySelector('[data-act="add-open"]').click())
-await new Promise((r) => setTimeout(r, 300))
+await new Promise((r) => setTimeout(r, 400))
 await p.type('#f-name', 'طماطم')
 await p.type('#f-amount', '2')
-await p.click('[data-act="submit"], form.modal button[type="submit"]')
-await new Promise((r) => setTimeout(r, 400))
+await p.click('form.modal button[type="submit"]')
+await new Promise((r) => setTimeout(r, 500))
 const after = await p.evaluate(() => state.foods.length)
 ok('the manual add path still works', after === 3, String(after))
 ok('no console errors', errors.length === 0, errors.join(' | ').slice(0, 300))
