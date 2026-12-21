@@ -109,11 +109,11 @@ ok('empty list -> 422 no_items', r.status === 422 && (await r.json()).error === 
 
 // ---- حدود الحصة على الصور ----
 let last = 0
-for (let i = 0; i < 10; i++) {
+for (let i = 0; i < 42; i++) {
   reply = { items: [{ name: 'أرز', nameEn: 'Rice', quantity: 1, unit: 'kg', expiryDate: iso(200), basis: 'shelf-life', confident: true }] }
   last = await call('/scan', 'POST', goodBody, '5.5.5.5')
 }
-ok('image quota: 8 per hour, then blocked', last.status === 429 && (await last.json()).error === 'rate_limit', String(last.status))
+ok('image quota: 40 per hour, then blocked', last.status === 429 && (await last.json()).error === 'rate_limit', String(last.status))
 
 // ---- مسار الوصفات زي ما هو ----
 calls = []
