@@ -122,7 +122,8 @@
   outline-offset: 1px;
 }
 
-.scan-row-foot { margin-top: 7px; }
+.scan-row-foot { margin-top: 7px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.scan-date-text { font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
 .scan-basis {
   display: inline-flex;
   align-items: center;

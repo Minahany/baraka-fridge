@@ -79,6 +79,15 @@ function scanBodyHtml() {
     <input id="scan-file" type="file" accept="image/*" hidden>`;
 }
 
+// التاريخ اللي بنعرضه للمستخدم: يوم/شهر/سنة بالأرقام العربية.
+// خانة التاريخ نفسها (input type=date) بتتعرض بشكل المتصفح (شهر/يوم في كروم الإنجليزي)،
+// فبنكتب التاريخ بصيغتنا تحتها عشان محدش يقرا 12/26 على إنه يوم ١٢.
+function scanDateText(date) {
+  if (!date) return l('مفيش تاريخ — اختاره', 'No date yet, pick one');
+  const [y, m, d] = date.split('-');
+  return l(`${n(Number(d))}/${n(Number(m))}/${n(Number(y))}`, `${d}/${m}/${y}`);
+}
+
 function scanRowHtml(it, i) {
   const basis = it.confident
     ? (it.basis === 'package'
@@ -101,7 +110,7 @@ function scanRowHtml(it, i) {
         <select class="scan-unit" data-scan="unit" data-i="${i}" aria-label="${l('الوحدة', 'Unit')}">${unitOptions}</select>
         <input class="scan-expiry" type="date" data-scan="expiry" data-i="${i}" value="${esc(it.expiry)}" aria-label="${l('تاريخ الصلاحية', 'Expiry date')}">
       </div>
-      <div class="scan-row-foot">${basis}</div>
+      <div class="scan-row-foot">${basis}<span class="scan-date-text" data-date-for="${i}">${scanDateText(it.expiry)}</span></div>
       ${warn}
     </li>`;
 }
@@ -279,7 +288,11 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
   if (!it) return;
   if (field === 'name') it.name = ev.target.value;
   if (field === 'qty') it.quantity = ev.target.value;
-  if (field === 'expiry') it.expiry = ev.target.value;
+  if (field === 'expiry') {
+    it.expiry = ev.target.value;
+    const label = document.querySelector(`.scan-date-text[data-date-for="${i}"]`);
+    if (label) label.textContent = scanDateText(it.expiry);
+  }
   it.error = ''; // المستخدم عدّل: بنشيل رسالة الخطأ القديمة
 });
 document.getElementById('modal-root').addEventListener('change', (ev) => {
