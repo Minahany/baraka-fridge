@@ -18,7 +18,7 @@ function pageFridge() {
     return card(`food-card status-${status.color}`, `
       <span class="status-bar"></span>
       <div class="food-art">${icon(dairy ? 'fridge' : 'leaf')}</div>
-      <div class="food-info"><h3>${esc(displayName(food))}</h3><p>${quantityText(food)} <i></i> ${l('الصلاحية', 'Expires')} ${dateText(food.expiry)}${typeof food.price === 'number' && food.price > 0 ? ` <i></i> ${moneyFmt(food.price)} ${l('جنيه', 'EGP')}` : ''}</p></div>
+      <div class="food-info"><h3>${esc(displayName(food))}${food.unmatched ? `<span class="unmatched-tag" title="${l('اتضافت زي ما هي، مش في قائمة المكونات', 'Added as written, not in the ingredient list')}">${l('مش في القائمة', 'Not in the list')}</span>` : ''}</h3><p>${quantityText(food)} <i></i> ${l('الصلاحية', 'Expires')} ${dateText(food.expiry)}${typeof food.price === 'number' && food.price > 0 ? ` <i></i> ${moneyFmt(food.price)} ${l('جنيه', 'EGP')}` : ''}</p></div>
       <span class="status-pill ${status.color}" role="status">${icon(status.icon, 15)}${status.label}</span>
       <div class="food-actions">
         <button class="consume" data-act="resolve" data-id="${food.id}" data-result="consumed">${icon('check')} ${l('استهلكته', 'Used it')}</button>

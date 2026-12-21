@@ -1017,6 +1017,25 @@ main {
   vertical-align: middle;
 }
 
+/* علامة الصنف اللي اتضاف زي ما هو: لازم تفضل باينة على الكارت بعد الإضافة، مش في رسالة نجاح بس */
+.unmatched-tag {
+  display: inline-block;
+  margin-inline-start: 7px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  vertical-align: middle;
+  white-space: nowrap;
+  background: #fff3d5;
+  color: #8a5a00;
+}
+
+.dark .unmatched-tag {
+  background: rgba(255, 196, 84, .16);
+  color: #ffd58a;
+}
+
 .status-pill {
   padding: 7px 10px;
   border-radius: 8px;
