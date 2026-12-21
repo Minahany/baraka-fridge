@@ -126,7 +126,9 @@ async function newPage(w = 1366, h = 900) {
     wa: !!document.querySelector('.rescue-actions a[href^="https://wa.me"]'),
     log: !!document.querySelector('[data-act="rescue-log"]'),
   }))
-  ok('message is pre-filled with the item and its expiry', /Milk/.test(step2.msg) && /19 Dec/.test(step2.msg), step2.msg)
+  // the item expires today (iso(0)), so the message carries today's date, not a fixed one
+  const todayText = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(iso(0) + 'T12:00:00'))
+  ok('message is pre-filled with the item and its expiry', /Milk/.test(step2.msg) && step2.msg.includes(todayText), step2.msg)
   ok('charity choice has no WhatsApp number, so no wa.me link', !step2.wa)
   ok('a "delivered, log the rescue" button is there', step2.log)
   await p.screenshot({ path: '/tmp/shot-rescue-2.png', fullPage: false })
