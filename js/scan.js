@@ -243,36 +243,50 @@ ACTIONS['scan-remove'] = (el) => {
 ACTIONS['scan-add'] = () => {
   const items = state.scan.items;
   if (!items.length) return;
-  let bad = 0;
+  const today = todayIso();
+  const keep = [];
+  let added = 0;
+  // بنضيف اللي تمام، ونسيب اللي محتاج تعديل في القائمة متعلّم عليه.
+  // الأول كان بيوقف الكل بسبب صنف واحد، وده كان بيخلي الفيتشر يبان مكسور.
   items.forEach((it) => {
     it.error = '';
     const name = (it.name || '').trim();
-    if (!name) { it.error = l('اكتب اسم الأكل.', 'Type the food name.'); bad += 1; return; }
-    if (!keysForName(name).length) { it.error = l('الاسم ده مش مكوّن معروف عندنا. عدّله أو امسح الصنف.', 'We do not recognize this as a food. Fix the name or remove the item.'); bad += 1; return; }
-    if (!it.expiry) { it.error = l('حدد تاريخ الصلاحية.', 'Pick the expiry date.'); bad += 1; return; }
-    if (it.expiry < todayIso()) { it.error = l('التاريخ ده فات. اختار تاريخ من النهارده.', 'That date has passed. Pick today or later.'); bad += 1; }
-  });
-  if (bad) { renderScan(); notify(l('فيه أصناف محتاجة تعديل قبل الإضافة', 'Some items need fixing before they can be added')); return; }
-  const today = todayIso();
-  items.forEach((it, i) => {
+    if (!name) { it.error = l('اكتب اسم الأكل.', 'Type the food name.'); keep.push(it); return; }
+    if (!keysForName(name).length) {
+      it.error = l('الاسم ده مش في قائمة المكونات عندنا. عدّله، أو امسحه وضيفه بإيدك من الخانات تحت.', 'This name is not in our ingredient list. Fix it, or remove it and add it by hand in the fields below.');
+      keep.push(it);
+      return;
+    }
+    if (!it.expiry) { it.error = l('حدد تاريخ الصلاحية.', 'Pick the expiry date.'); keep.push(it); return; }
+    if (it.expiry < today) { it.error = l('التاريخ ده فات. اختار تاريخ من النهارده.', 'That date has passed. Pick today or later.'); keep.push(it); return; }
     const amount = parseNum(it.quantity);
     state.foods.push({
-      id: Date.now() + i,
-      name: it.name.trim(),
+      id: Date.now() + added,
+      name,
       quantity: '',
       qty: amount === null ? [1, 'auto'] : [amount, it.unit],
       est: amount === null,
-      expiry: it.expiry >= today ? it.expiry : today,
+      expiry: it.expiry,
       addedAt: isoAfter(0),
     });
     state.metrics.added += 1;
+    added += 1;
   });
-  const count = items.length;
-  scanReset();
   saveAll();
-  closeAddForm();
+  if (!keep.length) {
+    scanReset();
+    closeAddForm();
+    renderApp();
+    notify(l(`اتضافت ${itemsWord(added)} لتلاجتك`, `Added ${itemsWord(added)} to your fridge`));
+    return;
+  }
+  // فيه أصناف فضلت: بنسيب النافذة مفتوحة عشان يشوف السبب ويصلحه أو يضيفه بإيده
+  state.scan.items = keep;
   renderApp();
-  notify(l(`اتضافت ${itemsWord(count)} لتلاجتك`, `Added ${itemsWord(count)} to your fridge`));
+  renderScan();
+  notify(added
+    ? l(`اتضافت ${itemsWord(added)}، وفاضل ${itemsWord(keep.length)} محتاج تعديل`, `Added ${itemsWord(added)}; ${itemsWord(keep.length)} still need fixing`)
+    : l('مفيش حاجة اتضافت — راجع الأصناف المعلّمة', 'Nothing added yet, check the flagged items'));
 };
 
 // خانة الصورة + خانات القائمة (الاسم/الكمية/الوحدة/التاريخ)

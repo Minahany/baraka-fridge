@@ -28,6 +28,7 @@ const items = [
   { name: 'لبن', nameEn: 'Milk', quantity: 1, unit: 'liter', expiryDate: iso(5), basis: 'package', confident: true },
   { name: 'طماطم', nameEn: 'Tomatoes', quantity: 2, unit: 'kg', expiryDate: iso(4), basis: 'shelf-life', confident: true },
   { name: 'علبة مش معروفة', nameEn: 'Unknown can', quantity: null, unit: null, expiryDate: '', basis: 'unsure', confident: false },
+  { name: 'شيبسي', nameEn: 'Chips', quantity: 1, unit: 'pack', expiryDate: iso(30), basis: 'shelf-life', confident: true },
 ]
 
 let t = 0, f = 0
@@ -78,9 +79,9 @@ const sent = scanBody ? JSON.parse(scanBody) : {}
 ok('the image is sent as base64 jpeg', typeof sent.image === 'string' && sent.image.length > 50 && sent.mimeType === 'image/jpeg')
 ok('nothing is in the fridge before the user confirms', await p.evaluate(() => state.foods.length) === 0)
 const rows = await p.$$('.scan-row')
-ok('one row per item', rows.length === 3, String(rows.length))
+ok('one row per item', rows.length === 4, String(rows.length))
 const summary = await p.$eval('.scan-summary', (e) => e.textContent)
-ok('the summary says how many items were found', /3|٣/.test(summary), summary)
+ok('the summary says how many items were found', /4|٤/.test(summary), summary)
 await p.screenshot({ path: '/tmp/scan-before-edit.png', fullPage: false })
 
 // صنف الموديل مش متأكد منه: مفيش تاريخ + مكتوب إنه مش متأكد
@@ -112,19 +113,24 @@ ok('the edit sticks in the state', await p.evaluate(() => state.scan.items[0].na
 // مسح صنف
 await p.click('.scan-row:nth-child(2) .scan-remove')
 await new Promise((r) => setTimeout(r, 200))
-ok('removing a row leaves the rest', (await p.$$('.scan-row')).length === 2)
+ok('removing a row leaves the rest', (await p.$$('.scan-row')).length === 3)
 
 // الإضافة
 await p.click('[data-act="scan-add"]')
 await new Promise((r) => setTimeout(r, 400))
 const foods = await p.evaluate(() => state.foods.map((x) => ({ name: x.name, expiry: x.expiry, qty: x.qty })))
-ok('the confirmed items land in the fridge', foods.length === 2, JSON.stringify(foods))
+// ٣ أصناف معروفة اتضافت، و"شيبسي" اللي مش في قائمة المكونات فضل في القائمة متعلّم عليه
+ok('the valid items land in the fridge', foods.length === 2, JSON.stringify(foods))
+const left = await p.evaluate(() => state.scan.items.map((x) => ({ name: x.name, error: x.error })))
+ok('the unknown item stays behind, flagged', left.length === 1 && /شيبسي/.test(left[0].name) && !!left[0].error, JSON.stringify(left))
+ok('the window stays open for the leftover row', await p.$('#f-name') !== null)
 ok('the edited name is the one saved', foods.some((x) => x.name === 'لبن جهينة'), JSON.stringify(foods))
-ok('the window closes after adding', await p.$('#f-name') === null)
 ok('the metrics count the additions', await p.evaluate(() => state.metrics.added) === 2)
 
 // الطريق اليدوي زي ما هو: نفتح النافذة ونضيف بالكتابة
-await p.evaluate(() => { navigate('fridge') })
+await p.evaluate(() => { document.querySelector('[data-act="scan-clear"]').click() })
+await new Promise((r) => setTimeout(r, 200))
+await p.evaluate(() => { closeAddForm(); navigate('fridge') })
 await new Promise((r) => setTimeout(r, 300))
 await p.evaluate(() => document.querySelector('[data-act="add-open"]').click())
 await new Promise((r) => setTimeout(r, 300))
