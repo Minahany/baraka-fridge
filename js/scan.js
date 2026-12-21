@@ -277,15 +277,27 @@ ACTIONS['scan-pick'] = () => {
 ACTIONS['scan-clear'] = () => { scanReset(); renderScan(); };
 // "ضيفها زي ما هي": الصنف يدخل زي ما اتقرا، بتاريخه، من غير مطابقة لقائمة المكونات.
 // بنسيب عليه علامة إنه جاي من صورة ومش متطابق، عشان يبان مش مخبّي.
+// "ضيفها زي ما هي": بندخل الصنف على طول، بتاريخه، من غير مطابقة لقائمة المكونات.
+// بنسيب عليه علامة إنه مش متطابق عشان يبان مش مخبّي. دوسة واحدة.
 ACTIONS['scan-force'] = (el) => {
-  const it = state.scan.items[Number(el.dataset.i)];
+  const i = Number(el.dataset.i);
+  const it = state.scan.items[i];
   if (!it) return;
   it.forced = true;
-  it.error = '';
+  if (!scanPushItem(it, 0)) { renderScan(); return; }
+  const name = (it.name || '').trim();
+  state.scan.items.splice(i, 1);
+  saveAll();
+  if (!state.scan.items.length) {
+    scanReset();
+    closeAddForm();
+    renderApp();
+    notify(l(`«${name}» اتضافت زي ما هي`, `"${name}" added as written`));
+    return;
+  }
+  renderApp();
   renderScan();
-  const msg = document.querySelector(`.scan-row-msg[data-msg-for="${Number(el.dataset.i)}"]`);
-  if (msg) msg.innerHTML = scanRowMsgHtml(it, Number(el.dataset.i));
-  notify(l('هتتدخل زي ما هي — راجع اسمها والتاريخ قبل الإضافة', 'It will be added as written. Check the name and date before adding.'));
+  notify(l(`«${name}» اتضافت زي ما هي، ومعلّمة إنها مش في القائمة`, `"${name}" added as written and marked as not in the list`));
 };
 
 ACTIONS['scan-remove'] = (el) => {
@@ -297,40 +309,40 @@ ACTIONS['scan-remove'] = (el) => {
 
 // "ضيف لتلاجتي": بنتأكد من كل صنف الأول. لو فيه صنف ناقص، مفيش حاجة بتتضاف خالص
 // (أوضح للمستخدم من إننا نضيف نص القائمة ونسيبه يخمّن الباقي).
+// بنضيف صنف واحد من القائمة. بيرجع true لو دخل التلاجة فعلاً.
+function scanPushItem(it, slot) {
+  it.error = '';
+  const name = (it.name || '').trim();
+  if (!name) { it.error = l('اكتب اسم الأكل.', 'Type the food name.'); return false; }
+  if (!it.forced && !keysForName(name).length) {
+    it.error = l('الاسم ده مش في قائمة المكونات عندنا. عدّله، أو دوس "ضيفها زي ما هي" وتدخل زي ما هي.', 'This name is not in our ingredient list. Fix it, or tap "Add it as it is" to keep it as written.');
+    return false;
+  }
+  if (!it.expiry) { it.error = l('حدد تاريخ الصلاحية.', 'Pick the expiry date.'); return false; }
+  if (it.expiry < todayIso()) { it.error = l('التاريخ ده فات. اختار تاريخ من النهارده.', 'That date has passed. Pick today or later.'); return false; }
+  const amount = parseNum(it.quantity);
+  state.foods.push({
+    id: Date.now() + slot,
+    name,
+    fromScan: true,
+    unmatched: !!it.forced,
+    quantity: '',
+    qty: amount === null ? [1, 'auto'] : [amount, it.unit],
+    est: amount === null,
+    expiry: it.expiry,
+    addedAt: isoAfter(0),
+  });
+  state.metrics.added += 1;
+  return true;
+}
+
+// "ضيف لتلاجتي": بنتأكد من كل صنف. اللي تمام بيدخل، واللي محتاج تعديل بيفضل في القائمة متعلّم عليه.
 ACTIONS['scan-add'] = () => {
   const items = state.scan.items;
   if (!items.length) return;
-  const today = todayIso();
   const keep = [];
   let added = 0;
-  // بنضيف اللي تمام، ونسيب اللي محتاج تعديل في القائمة متعلّم عليه.
-  // الأول كان بيوقف الكل بسبب صنف واحد، وده كان بيخلي الفيتشر يبان مكسور.
-  items.forEach((it) => {
-    it.error = '';
-    const name = (it.name || '').trim();
-    if (!name) { it.error = l('اكتب اسم الأكل.', 'Type the food name.'); keep.push(it); return; }
-    if (!it.forced && !keysForName(name).length) {
-      it.error = l('الاسم ده مش في قائمة المكونات عندنا. عدّله، أو دوس "ضيفها زي ما هي" وتدخل زي ما هي.', 'This name is not in our ingredient list. Fix it, or tap "Add it as it is" to keep it as written.');
-      keep.push(it);
-      return;
-    }
-    if (!it.expiry) { it.error = l('حدد تاريخ الصلاحية.', 'Pick the expiry date.'); keep.push(it); return; }
-    if (it.expiry < today) { it.error = l('التاريخ ده فات. اختار تاريخ من النهارده.', 'That date has passed. Pick today or later.'); keep.push(it); return; }
-    const amount = parseNum(it.quantity);
-    state.foods.push({
-      id: Date.now() + added,
-      name,
-      fromScan: true,
-      unmatched: !!it.forced,
-      quantity: '',
-      qty: amount === null ? [1, 'auto'] : [amount, it.unit],
-      est: amount === null,
-      expiry: it.expiry,
-      addedAt: isoAfter(0),
-    });
-    state.metrics.added += 1;
-    added += 1;
-  });
+  items.forEach((it) => { if (scanPushItem(it, added)) added += 1; else keep.push(it); });
   saveAll();
   if (!keep.length) {
     scanReset();
@@ -339,7 +351,6 @@ ACTIONS['scan-add'] = () => {
     notify(l(`اتضافت ${itemsWord(added)} لتلاجتك`, `Added ${itemsWord(added)} to your fridge`));
     return;
   }
-  // فيه أصناف فضلت: بنسيب النافذة مفتوحة عشان يشوف السبب ويصلحه أو يضيفه بإيده
   state.scan.items = keep;
   renderApp();
   renderScan();

@@ -7,7 +7,7 @@
 let form = null;
 
 function openAddForm() {
-  form = { name: '', amount: '', unit: 'kg', unknown: false, price: '', expiry: isoAfter(3), touched: {} };
+  form = { name: '', amount: '', unit: 'kg', unknown: false, price: '', expiry: isoAfter(3), touched: {}, forced: false };
   scanReset(); // the photo block starts clean every time the window opens
   state.showForm = true;
   document.body.style.overflow = 'hidden'; // page behind does not scroll
@@ -62,7 +62,7 @@ function validateForm() {
   const e = {};
   const name = form.name.trim();
   if (!name) e.name = l('اكتب اسم الأكل الأول.', 'Please type the food name.');
-  else if (keysForName(name).length === 0) e.name = l(`«${name}» مش مكوّن أكل معروف عندنا. جرّب اسم زي طماطم أو لبن أو بيض.`, `"${name}" is not a recognized food ingredient. Try a name like tomato, milk or eggs.`);
+  else if (!form.forced && keysForName(name).length === 0) e.name = l(`«${name}» مش في قائمة المكونات عندنا. عدّله، أو دوس «ضيفها زي ما هي» وتتحفظ زي ما كتبتها.`, `"${name}" is not in our ingredient list. Fix it, or tap "Add it as it is" to keep it as you typed it.`);
   if (!form.unknown) {
     if (!form.amount.trim()) e.amount = l('اكتب الكمية، أو علّم على "مش عارف".', 'Type the amount, or tick "I don\'t know".');
     else if (parseNum(form.amount) === null) e.amount = l('اكتب رقم أكبر من صفر، زي ٢ أو ٠٫٥.', 'Enter a number above zero, like 2 or 0.5.');
@@ -106,6 +106,16 @@ function updateForm() {
     p.className = 'field-msg ' + (bad ? 'bad' : 'good');
     p.setAttribute('aria-live', 'polite');
     p.textContent = text; // textContent: typed text can never become HTML
+    // اسم مش في القائمة: زرار "ضيفها زي ما هي" جنب الرسالة، دوسة واحدة ويدخل زي ما هو
+    if (bad && k === 'name' && !form.forced && form.name.trim() && keysForName(form.name.trim()).length === 0) {
+      const forceBtn = document.createElement('button');
+      forceBtn.type = 'button';
+      forceBtn.className = 'scan-force';
+      forceBtn.setAttribute('data-act', 'add-force');
+      forceBtn.textContent = l('ضيفها زي ما هي', 'Add it as it is');
+      p.appendChild(document.createTextNode(' '));
+      p.appendChild(forceBtn);
+    }
     document.getElementById('lab-' + k).after(p);
     input.classList.add(bad ? 'invalid' : 'valid');
     if (bad) input.setAttribute('aria-invalid', 'true');
@@ -188,9 +198,11 @@ document.getElementById('modal-root').addEventListener('mousedown', (ev) => {
   if (ev.target.classList.contains('modal-backdrop')) closeAddForm();
 });
 // pressing "Add to my fridge"
-document.getElementById('modal-root').addEventListener('submit', (ev) => {
-  ev.preventDefault();
+// بنحفظ اللي في النموذج. forced = المستخدم دوس "ضيفها زي ما هي" على اسم مش في القائمة،
+// فبيدخل زي ما هو ومتعلّم إنه مش متطابق — بنحفظه بدل ما نرفضه.
+function saveFormItem(forced) {
   if (!form) return;
+  if (forced) form.forced = true;
   const errors = validateForm();
   form.touched = { name: true, amount: true, price: true, expiry: true };
   updateForm();
@@ -200,6 +212,7 @@ document.getElementById('modal-root').addEventListener('submit', (ev) => {
   state.foods.push({
     id: Date.now(),
     name: form.name.trim(),
+    unmatched: !!forced,                                                     // مش في قائمة المكونات: بنعلّمها
     quantity: '',
     qty: [unknown ? 1 : parseNum(form.amount), unknown ? 'auto' : form.unit], // [amount, unit]
     est: unknown,                                                            // true = weight is an estimate
@@ -211,8 +224,18 @@ document.getElementById('modal-root').addEventListener('submit', (ev) => {
   saveAll();
   closeAddForm();
   renderApp();
-  notify(l('اتضافت لتلاجتك بنجاح', 'Added to your fridge'));
+  notify(forced
+    ? l(`«${state.foods[state.foods.length - 1].name}» اتضافت زي ما هي، ومعلّمة إنها مش في القائمة`, `"${state.foods[state.foods.length - 1].name}" added as written and marked as not in the list`)
+    : l('اتضافت لتلاجتك بنجاح', 'Added to your fridge'));
+}
+
+document.getElementById('modal-root').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  saveFormItem(false);
 });
+
+// "ضيفها زي ما هي" في الطريق اليدوي: دوسة واحدة، والصنف بيتحفظ بتاريخه وسعره
+ACTIONS['add-force'] = () => saveFormItem(true);
 
 ACTIONS['add-open'] = () => openAddForm();
 ACTIONS['add-close'] = () => closeAddForm();
