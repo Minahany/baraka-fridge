@@ -160,3 +160,16 @@
   .scan-unit { width: 84px; }
   .scan-expiry { flex-basis: 100%; }
 }
+
+.scan-force {
+  margin-inline-start: 8px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.scan-force:hover { background: rgba(0,0,0,.05); }

@@ -100,7 +100,10 @@ function scanRowHtml(it, i) {
   const unit = it.unit || 'pcs';
   const unitOptions = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack']
     .map((u) => `<option value="${u}"${u === unit ? ' selected' : ''}>${l(UNIT_NAMES[u][0], UNIT_NAMES[u][1])}</option>`).join('');
-  const warn = it.error ? `<p class="scan-warn">${esc(it.error)}</p>` : '';
+  const forceBtn = it.error
+    ? `<button type="button" class="scan-force" data-act="scan-force" data-i="${i}">${l('ضيفها زي ما هي', 'Add it as it is')}</button>`
+    : '';
+  const warn = it.error ? `<p class="scan-warn">${esc(it.error)} ${forceBtn}</p>` : '';
   return `
     <li class="scan-row${it.error ? ' bad' : ''}">
       <div class="scan-row-main">
@@ -231,6 +234,17 @@ ACTIONS['scan-pick'] = () => {
   if (input) input.click();
 };
 ACTIONS['scan-clear'] = () => { scanReset(); renderScan(); };
+// "ضيفها زي ما هي": الصنف يدخل زي ما اتقرا، بتاريخه، من غير مطابقة لقائمة المكونات.
+// بنسيب عليه علامة إنه جاي من صورة ومش متطابق، عشان يبان مش مخبّي.
+ACTIONS['scan-force'] = (el) => {
+  const it = state.scan.items[Number(el.dataset.i)];
+  if (!it) return;
+  it.forced = true;
+  it.error = '';
+  renderScan();
+  notify(l('هتتدخل زي ما هي — راجع اسمها والتاريخ قبل الإضافة', 'It will be added as written. Check the name and date before adding.'));
+};
+
 ACTIONS['scan-remove'] = (el) => {
   const i = Number(el.dataset.i);
   state.scan.items.splice(i, 1);
@@ -252,8 +266,8 @@ ACTIONS['scan-add'] = () => {
     it.error = '';
     const name = (it.name || '').trim();
     if (!name) { it.error = l('اكتب اسم الأكل.', 'Type the food name.'); keep.push(it); return; }
-    if (!keysForName(name).length) {
-      it.error = l('الاسم ده مش في قائمة المكونات عندنا. عدّله، أو امسحه وضيفه بإيدك من الخانات تحت.', 'This name is not in our ingredient list. Fix it, or remove it and add it by hand in the fields below.');
+    if (!it.forced && !keysForName(name).length) {
+      it.error = l('الاسم ده مش في قائمة المكونات عندنا. عدّله، أو دوس "ضيفها زي ما هي" وتدخل زي ما هي.', 'This name is not in our ingredient list. Fix it, or tap "Add it as it is" to keep it as written.');
       keep.push(it);
       return;
     }
@@ -263,6 +277,8 @@ ACTIONS['scan-add'] = () => {
     state.foods.push({
       id: Date.now() + added,
       name,
+      fromScan: true,
+      unmatched: !!it.forced,
       quantity: '',
       qty: amount === null ? [1, 'auto'] : [amount, it.unit],
       est: amount === null,
