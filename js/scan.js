@@ -15,7 +15,22 @@ const SCAN_MAX_SIDE = 1280;             // بنصغّرها قبل الإرسا�
 const SCAN_TIMEOUT_MS = 70000;          // لو السيرفر ما ردّش في الوقت ده، بنقولها بصراحة
 
 function scanReset() {
-  state.scan = { status: 'idle', items: [], error: '', fileName: '' };
+  clearTimeout(scanSlowTimer);
+  state.scan = { status: 'idle', items: [], error: '', fileName: '', slow: false };
+}
+
+// القراءة بقت ممكن تاخد وقت أطول (الموديل الاحتياطي بطيء)، فبعد ٦ ثواني بنغيّر الكلام
+// لكلام أهدى وأصدق بدل ما نفس السطر يفضل ثابت على الشاشة.
+const SCAN_SLOW_AFTER = 6000;
+let scanSlowTimer = null;
+function scanMarkSlow() {
+  clearTimeout(scanSlowTimer);
+  scanSlowTimer = setTimeout(() => {
+    if (state.scan && state.scan.status === 'reading' && !state.scan.slow) {
+      state.scan = { ...state.scan, slow: true };
+      renderScan();
+    }
+  }, SCAN_SLOW_AFTER);
 }
 
 // هل نقدر نستخدم سيرفر المشروع؟ (نفس شرط مساعد الوصفات: مفيش سيرفر لما الموقع مفتوح كملف)
@@ -53,8 +68,16 @@ function scanBodyHtml() {
   }
 
   if (s.status === 'reading') {
-    // حالة الانتظار: لازم تبان حية مش واقفة — حلقة بتلف + نص واضح، وعلامة aria-busy للقارئ الشاشي
-    return `${head}<div class="scan-reading" aria-busy="true"><span class="scan-spinner" aria-hidden="true"></span><span class="scan-reading-text">${l('بنقرا الصورة دلوقتي…', 'Reading the photo now…')}</span> <span>${l('ممكن تاخد ثواني.', 'This can take a few seconds.')}</span></div>`;
+    // حالة الانتظار: حلقة بتلف + كلام واضح، وعلامة aria-busy للقارئ الشاشي.
+    // لو الاستنى طال، بنقول الحقيقة بهدوء: الموديل بطيء النهاردة ولسه بنستنى — مش شاشة واقفة.
+    const slow = !!s.slow;
+    const line = slow
+      ? l('الموديل بطيء شوية النهاردة، ولسه بنستنى الرد.', 'The model is a little slow today and we are still waiting for the answer.')
+      : l('بنقرا الصورة دلوقتي…', 'Reading the photo now…');
+    const sub = slow
+      ? l('سيب الشاشة دي مفتوحة — مش هنضيف حاجة من غير ما تشوفها.', 'Keep this screen open. Nothing is added until you have seen it.')
+      : l('ممكن تاخد ثواني.', 'This can take a few seconds.');
+    return `${head}<div class="scan-reading${slow ? ' slow' : ''}" aria-busy="true"><span class="scan-spinner" aria-hidden="true"></span><span class="scan-reading-text">${line}</span> <span>${sub}</span></div>`;
   }
 
   if (s.status === 'error') {
@@ -218,8 +241,9 @@ async function scanHandleFile(file) {
     renderScan();
     return;
   }
-  state.scan = { status: 'reading', items: [], error: '', fileName: file.name || '' };
+  state.scan = { status: 'reading', items: [], error: '', fileName: file.name || '', slow: false };
   renderScan();
+  scanMarkSlow();
   try {
     const base64 = await scanPrepare(file);
     const items = await scanSend(base64);
@@ -239,8 +263,9 @@ async function scanHandleFile(file) {
       })),
     };
   } catch (err) {
-    state.scan = { status: 'error', items: [], fileName: file.name || '', error: err.message || String(err) };
+    state.scan = { status: 'error', items: [], fileName: file.name || '', error: err.message || String(err), slow: false };
   }
+  clearTimeout(scanSlowTimer);
   renderScan();
 }
 

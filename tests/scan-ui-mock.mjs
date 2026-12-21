@@ -44,6 +44,7 @@ p.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE ' + m.te
 
 let scanCalls = 0
 let scanBody = null
+let scanDelay = 1200
 await p.setRequestInterception(true)
 p.on('request', (req) => {
   const u = req.url()
@@ -55,7 +56,7 @@ p.on('request', (req) => {
     scanCalls += 1
     scanBody = req.postData()
     // بنأخر الرد شوية عشان نشوف حالة الانتظار اللي المستخدم بيشوفها فعلاً
-    setTimeout(() => req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ items, count: items.length, model: 'gemini-3.1-flash-lite' }) }), 1200)
+    setTimeout(() => req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ items, count: items.length, model: 'gemini-3.1-flash-lite' }) }), scanDelay)
     return
   }
   if (u.includes('baraka-ai.minahany.workers.dev')) { req.abort(); return }
@@ -160,6 +161,25 @@ await new Promise((r) => setTimeout(r, 500))
 const after = await p.evaluate(() => state.foods.length)
 ok('the manual add path still works', after === 3, String(after))
 ok('no console errors', errors.length === 0, errors.join(' | ').slice(0, 300))
+
+// ---- انتظار طويل (الموديل الاحتياطي بطيء): الكلام لازم يتغيّر بهدوء، مش يفضل سطر واحد ثابت ----
+scanDelay = 8000
+await p.evaluate(() => { navigate('fridge') })
+await new Promise((r) => setTimeout(r, 300))
+await p.evaluate(() => document.querySelector('[data-act="add-open"]').click())
+await p.waitForSelector('#scan-file', { timeout: 15000 })
+await (await p.$('#scan-file')).uploadFile(imgPath)
+await new Promise((r) => setTimeout(r, 1200))
+const firstLine = await p.$eval('.scan-reading', (e) => e.innerText.replace(/\n/g, ' ')).catch(() => '')
+await new Promise((r) => setTimeout(r, 6200))
+const lateLine = await p.$eval('.scan-reading', (e) => ({ text: e.innerText.replace(/\n/g, ' '), slow: e.className.includes('slow'), anim: getComputedStyle(e.querySelector('.scan-spinner')).animationName })).catch(() => null)
+ok('a long wait says plainly that the model is slow today', !!lateLine && lateLine.slow && /بطيء|slow/i.test(lateLine.text) && /لسه بنستنى|still waiting/i.test(lateLine.text), JSON.stringify(lateLine))
+ok('the long wait keeps the ring turning', !!lateLine && lateLine.anim === 'scan-spin', JSON.stringify(lateLine && lateLine.anim))
+ok('the long wait also says nothing is added without you', !!lateLine && /مش هنضيف|Nothing is added/i.test(lateLine.text), JSON.stringify(lateLine && lateLine.text))
+ok('the first line is the calm short one, not the slow one', /بنقرا|Reading the photo/i.test(firstLine) && !/بطيء|slow/i.test(firstLine), firstLine)
+await p.screenshot({ path: '/tmp/scan-reading-slow.png' })
+await p.waitForSelector('.scan-list .scan-row', { timeout: 20000 })
+scanDelay = 1200
 
 await b.close()
 srv.close()
