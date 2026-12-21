@@ -90,6 +90,20 @@ function scanDateText(date) {
   return `${digits(Number(d))}/${digits(Number(m))}/${digits(y)}`;
 }
 
+// رسالة الصف: لو الاسم مش في قائمة المكونات بيظهر زرار "ضيفها زي ما هي" على طول
+// (مش بعد ما يدوس ضيف ويفشل)، ولو هو خلاص اختارها بيبان إنها داخلة زي ما هي.
+function scanRowMsgHtml(it, i) {
+  const name = (it.name || '').trim();
+  const unmatched = name ? !keysForName(name).length : false;
+  if (it.error) return `<p class="scan-warn">${esc(it.error)}</p>`;
+  if (it.forced) return `<p class="scan-warn soft">${icon('info', 13)} ${l('هتتدخل زي ما هي، من غير مطابقة لقائمة المكونات.', 'It will go in as written, not matched to the ingredient list.')}</p>`;
+  if (unmatched) {
+    return `<p class="scan-warn soft">${l('الاسم ده مش في قائمة المكونات.', 'Not in our ingredient list.')}
+      <button type="button" class="scan-force" data-act="scan-force" data-i="${i}">${l('ضيفها زي ما هي', 'Add it as it is')}</button></p>`;
+  }
+  return '';
+}
+
 function scanRowHtml(it, i) {
   const basis = it.confident
     ? (it.basis === 'package'
@@ -100,10 +114,7 @@ function scanRowHtml(it, i) {
   const unit = it.unit || 'pcs';
   const unitOptions = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack']
     .map((u) => `<option value="${u}"${u === unit ? ' selected' : ''}>${l(UNIT_NAMES[u][0], UNIT_NAMES[u][1])}</option>`).join('');
-  const forceBtn = it.error
-    ? `<button type="button" class="scan-force" data-act="scan-force" data-i="${i}">${l('ضيفها زي ما هي', 'Add it as it is')}</button>`
-    : '';
-  const warn = it.error ? `<p class="scan-warn">${esc(it.error)} ${forceBtn}</p>` : '';
+  const warn = `<div class="scan-row-msg" data-msg-for="${i}">${scanRowMsgHtml(it, i)}</div>`;
   return `
     <li class="scan-row${it.error ? ' bad' : ''}">
       <div class="scan-row-main">
@@ -242,6 +253,8 @@ ACTIONS['scan-force'] = (el) => {
   it.forced = true;
   it.error = '';
   renderScan();
+  const msg = document.querySelector(`.scan-row-msg[data-msg-for="${Number(el.dataset.i)}"]`);
+  if (msg) msg.innerHTML = scanRowMsgHtml(it, Number(el.dataset.i));
   notify(l('هتتدخل زي ما هي — راجع اسمها والتاريخ قبل الإضافة', 'It will be added as written. Check the name and date before adding.'));
 };
 
@@ -318,7 +331,11 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
   const i = Number(ev.target.dataset.i);
   const it = state.scan.items[i];
   if (!it) return;
-  if (field === 'name') it.name = ev.target.value;
+  if (field === 'name') {
+    it.name = ev.target.value;
+    const msg = document.querySelector(`.scan-row-msg[data-msg-for="${i}"]`);
+    if (msg) msg.innerHTML = scanRowMsgHtml(it, i);
+  }
   if (field === 'qty') it.quantity = ev.target.value;
   if (field === 'expiry') {
     it.expiry = ev.target.value;
