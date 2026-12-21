@@ -123,7 +123,7 @@
 }
 
 .scan-row-foot { margin-top: 7px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.scan-date-text { font-size: 11.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+
 .scan-basis {
   display: inline-flex;
   align-items: center;
@@ -183,3 +183,28 @@
   color: var(--muted);
   line-height: 1.55;
 }
+
+/* خانة التاريخ: المتصفح بيعرض mm/dd/yyyy حسب لغته، فبنخفي نصه ونكتب التاريخ بنفسنا
+   يوم/شهر/سنة، عشان الخانة والسطر اللي تحتها يتفقوا. التقويم نفسه بيفضل شغال. */
+.scan-date-wrap { position: relative; flex: 1; min-width: 120px; display: block; }
+.scan-date-wrap .scan-expiry { width: 100%; }
+/* بنخفي نص التاريخ اللي المتصفح بيرسمه (مش الخانة كلها) عشان أيقونة التقويم تفضل ظاهرة */
+.scan-date-wrap .scan-expiry::-webkit-datetime-edit { color: transparent; }
+.scan-date-wrap:focus-within .scan-expiry::-webkit-datetime-edit { color: var(--text); }
+.scan-date-ph {
+  position: absolute;
+  inset-inline-start: 34px; /* نسيب مساحة أيقونة التقويم في الأول، عشان التاريخ ميغطيهاش */
+  inset-inline-end: 8px;
+  text-align: start;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.scan-date-ph.has { color: var(--text); font-weight: 700; }
+.scan-date-wrap:focus-within .scan-date-ph { display: none; }

@@ -125,9 +125,12 @@ function scanRowHtml(it, i) {
       <div class="scan-row-fields">
         <input class="scan-qty" data-scan="qty" data-i="${i}" inputmode="decimal" value="${esc(qty)}" placeholder="${l('الكمية', 'Qty')}" aria-label="${l('الكمية', 'Quantity')}">
         <select class="scan-unit" data-scan="unit" data-i="${i}" aria-label="${l('الوحدة', 'Unit')}">${unitOptions}</select>
-        <input class="scan-expiry" type="date" data-scan="expiry" data-i="${i}" value="${esc(it.expiry)}" aria-label="${l('تاريخ الصلاحية', 'Expiry date')}">
+        <span class="scan-date-wrap">
+          <input class="scan-expiry" type="date" data-scan="expiry" data-i="${i}" value="${esc(it.expiry)}" aria-label="${l('تاريخ الصلاحية', 'Expiry date')}">
+          <span class="scan-date-ph${it.expiry ? ' has' : ''}" data-date-for="${i}">${it.expiry ? scanDateText(it.expiry) : 'dd/mm/yyyy'}</span>
+        </span>
       </div>
-      <div class="scan-row-foot">${basis}<span class="scan-date-text" data-date-for="${i}">${scanDateText(it.expiry)}</span></div>
+      <div class="scan-row-foot">${basis}</div>
       ${warn}
     </li>`;
 }
@@ -340,8 +343,11 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
   if (field === 'qty') it.quantity = ev.target.value;
   if (field === 'expiry') {
     it.expiry = ev.target.value;
-    const label = document.querySelector(`.scan-date-text[data-date-for="${i}"]`);
-    if (label) label.textContent = scanDateText(it.expiry);
+    const label = document.querySelector(`.scan-date-ph[data-date-for="${i}"]`);
+    if (label) {
+      label.textContent = it.expiry ? scanDateText(it.expiry) : 'dd/mm/yyyy';
+      label.classList.toggle('has', !!it.expiry);
+    }
   }
   it.error = ''; // المستخدم عدّل: بنشيل رسالة الخطأ القديمة
 });
