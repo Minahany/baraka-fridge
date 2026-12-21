@@ -226,7 +226,7 @@ function scanPrompt(today) {
     '   - expiryDate: a real date as YYYY-MM-DD, never earlier than today.',
     '   - basis: "package" if a date is printed on the package in the photo, "shelf-life" if you are using the normal fridge or pantry life of that food counted from today, "unsure" if you cannot judge it.',
     '   - Every food item you can identify MUST come back with a date and a basis. If the package shows no date, still give the normal fridge or pantry life of that food counted from today and set basis to "shelf-life". "unsure" is only for an item you cannot identify at all, never for an item you recognized but have no printed date for.',
-    '   - If you can see that a date IS printed on the package but you cannot read it, set basis to "unreadable", expiryDate to "" and confident to false. Never replace an unreadable printed date with a shelf-life estimate.',
+    '   - Use basis "package" ONLY when you can read the complete printed date (day, month and year) clearly. If any digit is blurred, cut off, or you would have to guess it, set basis to "unreadable", expiryDate to "" and confident to false. Never guess a printed date, and never replace an unreadable printed date with a shelf-life estimate.',
     '   - confident: true only when you are sure what the item is AND its date has a basis you can name. If the photo is blurry or the item is unreadable: set confident to false, basis to "unsure", expiryDate to "".',
     '3) Never invent an item, a quantity or a date. A short honest list beats a long guessed one.',
     `4) Today is ${today} (Egypt, Africa/Cairo). Return at most ${SCAN_LIMITS.maxItems} items.`,
