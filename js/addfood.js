@@ -8,6 +8,7 @@ let form = null;
 
 function openAddForm() {
   form = { name: '', amount: '', unit: 'kg', unknown: false, price: '', expiry: isoAfter(3), touched: {} };
+  scanReset(); // the photo block starts clean every time the window opens
   state.showForm = true;
   document.body.style.overflow = 'hidden'; // page behind does not scroll
   document.getElementById('modal-root').innerHTML = addFormHtml();
@@ -18,6 +19,7 @@ function openAddForm() {
 function closeAddForm() {
   state.showForm = false;
   form = null;
+  scanReset();
   document.body.style.overflow = state.mobileMenu ? 'hidden' : '';
   document.getElementById('modal-root').innerHTML = '';
 }
@@ -31,6 +33,7 @@ function addFormHtml() {
         <div><span class="eyebrow">${l('رتّب نعمتك', 'Organize your blessing')}</span><h2>${l('إضافة أكل جديد', 'Add new food')}</h2></div>
         <button type="button" data-act="add-close" aria-label="${l('إغلاق', 'Close')}">${icon('close')}</button>
       </div>
+      ${scanBlockHtml()}
       <label id="lab-name">${l('اسم الأكل', 'Food name')}<input id="f-name" value="" placeholder="${l('مثال: زبادي', 'e.g. Yogurt')}"></label>
       <label id="lab-amount">${l('عندك كام كيلو؟', 'How much do you have?')}
         <div class="weight-row">

@@ -44,6 +44,7 @@ const state = {
   measureDemo: false,  // sample dataset on the dashboard (memory only, never saved, never touches the user's log)
   rescue: null,        // the donate-instead window
   ai: { status: 'idle', recipe: null, error: '', keyDraft: '', keyOpen: false, useOwnKey: false }, // the AI recipe assistant
+  scan: { status: 'idle', items: [], error: '', fileName: '' }, // the photo scan (receipt / fridge shelf) in the add-food window
   recipe: { selected: [], pick: null, query: '', libCat: 'all', country: 'all', shown: 12 },
   donate: { state: 'idle', places: [], radiusKm: 0, country: null, picked: null },
 };
