@@ -7,7 +7,7 @@
 let form = null;
 
 function openAddForm() {
-  form = { name: '', amount: '', unit: 'kg', unknown: false, price: '', expiry: isoAfter(3), touched: {}, forced: false };
+  form = { name: '', amount: '', unit: 'kg', unknown: false, price: '', expiry: isoAfter(3), touched: {}, forced: false, packKg: '' };
   scanReset(); // the photo block starts clean every time the window opens
   state.showForm = true;
   document.body.style.overflow = 'hidden'; // page behind does not scroll
@@ -42,6 +42,11 @@ function addFormHtml() {
             ${MANUAL_UNITS.map((u) => `<option value="${u}"${u === form.unit ? ' selected' : ''}>${l(UNIT_NAMES[u][0], UNIT_NAMES[u][1])}</option>`).join('')}
           </select>
         </div>
+        <div class="pack-kg-row" id="pack-kg-row" hidden>
+          <label for="f-packkg">${l('وزن العلبة الواحدة بالكجم (لو عارفه)', 'Weight of one pack in kg (if you know it)')}
+            <input id="f-packkg" type="number" min="0" step="any" inputmode="decimal" placeholder="${l('مثال: ١', 'e.g. 1')}">
+          </label>
+        </div>
       </label>
       <label class="unknown-check"><input id="f-unknown" type="checkbox"> <span>${l('مش عارف الكمية (احسبها تلقائي)', "I don't know the amount (estimate it for me)")}</span></label>
       <label id="lab-price">${l('السعر بالجنيه (اختياري)', 'Price in EGP (optional)')}<input id="f-price" inputmode="decimal" placeholder="${l('مثال: ٣٥', 'e.g. 35')}"></label>
@@ -68,6 +73,7 @@ function validateForm() {
     else if (parseNum(form.amount) === null) e.amount = l('اكتب رقم أكبر من صفر، زي ٢ أو ٠٫٥.', 'Enter a number above zero, like 2 or 0.5.');
   }
   if (form.price.trim() && parseNum(form.price) === null) e.price = l('السعر لازم يكون رقم أكبر من صفر، أو سيبه فاضي.', 'The price must be a number above zero, or leave it empty.');
+  if (form.unit === 'pack' && form.packKg.trim() && parseNum(form.packKg) === null) e.packkg = l('وزن العلبة لازم يكون رقم أكبر من صفر، أو سيبه فاضي ونجاوبها تقدير.', 'The pack weight must be a number above zero, or leave it empty and we estimate it.');
   if (!form.expiry) e.expiry = l('اختار تاريخ الصلاحية.', 'Choose the expiry date.');
   else if (form.expiry < todayIso()) e.expiry = l('التاريخ ده فات. اختار تاريخ من النهارده.', 'That date has passed. Pick today or later.');
   return e;
@@ -129,12 +135,29 @@ function updateForm() {
   amount.placeholder = amountPlaceholder();
   unitSelect.value = form.unit;
   unitSelect.disabled = form.unknown;
+  const packRow = document.getElementById('pack-kg-row');
+  if (packRow) {
+    const isPack = form.unit === 'pack';
+    packRow.hidden = !isPack;
+    const packInput = document.getElementById('f-packkg');
+    if (packInput) { packInput.disabled = form.unknown; if (!isPack) packInput.value = form.packKg; }
+    const oldPackMsg = document.getElementById('err-packkg');
+    if (oldPackMsg) oldPackMsg.remove();
+    if (isPack && form.touched.packkg) {
+      const bad = !!errors.packkg;
+      const msg = document.createElement('p');
+      msg.id = 'err-packkg';
+      msg.className = 'field-msg ' + (bad ? 'bad' : 'good');
+      msg.textContent = bad ? errors.packkg : l('✓ هنستخدم الوزن ده للعلبة', "✓ We'll use this weight for one pack");
+      packRow.after(msg);
+    }
+  }
   // what the typed number weighs in kg (the unit the impact numbers use)
   const oldPreview = document.querySelector('.weight-preview');
   if (oldPreview) oldPreview.remove();
   const a = form.unknown ? 1 : parseNum(form.amount);
   if (a !== null && form.name.trim()) {
-    const kg = foodKg({ name: form.name, qty: [a, form.unknown ? 'auto' : form.unit] });
+    const kg = foodKg({ name: form.name, qty: [a, form.unknown ? 'auto' : form.unit], packKg: parseNum(form.packKg) });
     const p = document.createElement('p');
     p.className = 'weight-preview';
     p.textContent = previewLine(a, kg);
@@ -168,6 +191,12 @@ function previewLine(a, kg) {
   }
   const amtTxt = n(a, Number.isInteger(a) ? 0 : 2);
   const unitTxt = UNIT_NAMES[form.unit][state.lang === 'ar' ? 0 : 1];
+  if (form.unit === 'pack') {
+    const per = parseNum(form.packKg);
+    return per
+      ? `${amtTxt} ${unitTxt} × ${n(per, 2)} ${l('كجم', 'kg')} = ${kgTxt} (${l('من اللي كتبته', 'from what you typed')})`
+      : `${amtTxt} ${unitTxt} ≈ ${kgTxt} (${l('تقدير: ٠٫٢٥ كجم للعلبة — اكتب وزن العلبة لو عارفه', 'estimate: 0.25 kg a pack - type the pack weight if you know it')})`;
+  }
   const why = form.unit === 'liter' || form.unit === 'ml'
     ? l('اللتر بنحسبه كيلو تقريبًا', 'a litre is counted as about a kilo')
     : l('تقدير وزن الوحدة الواحدة', 'estimated weight of one unit');
@@ -190,6 +219,7 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
     if (ph) { ph.textContent = formDateText(form.expiry); ph.classList.toggle('has', !!form.expiry); }
   }
   if (id === 'f-unknown') { form.unknown = ev.target.checked; form.touched.amount = true; }
+  if (id === 'f-packkg') { form.packKg = ev.target.value; form.touched.packkg = true; }
   if (id === 'f-unit') form.unit = ev.target.value;
   updateForm();
 });
@@ -213,6 +243,7 @@ function saveFormItem(forced) {
     id: Date.now(),
     name: form.name.trim(),
     unmatched: !!forced,                                                     // مش في قائمة المكونات: بنعلّمها
+    packKg: form.unit === 'pack' ? (parseNum(form.packKg) || undefined) : undefined, // وزن العلبة لو كتبه
     quantity: '',
     qty: [unknown ? 1 : parseNum(form.amount), unknown ? 'auto' : form.unit], // [amount, unit]
     est: unknown,                                                            // true = weight is an estimate

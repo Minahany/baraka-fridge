@@ -149,6 +149,7 @@ function scanRowHtml(it, i) {
       <div class="scan-row-fields">
         <input class="scan-qty" data-scan="qty" data-i="${i}" inputmode="decimal" value="${esc(qty)}" placeholder="${l('الكمية', 'Qty')}" aria-label="${l('الكمية', 'Quantity')}">
         <select class="scan-unit" data-scan="unit" data-i="${i}" aria-label="${l('الوحدة', 'Unit')}">${unitOptions}</select>
+        ${unit === 'pack' ? `<input class="scan-packkg" type="number" min="0" step="any" data-scan="packkg" data-i="${i}" inputmode="decimal" value="${esc(it.packKg || '')}" placeholder="${l('وزن العلبة (كجم)', 'Pack kg')}" aria-label="${l('وزن العلبة الواحدة بالكجم', 'Weight of one pack in kg')}">` : ''}
         <span class="scan-date-wrap">
           <input class="scan-expiry" type="date" data-scan="expiry" data-i="${i}" value="${esc(it.expiry)}" aria-label="${l('تاريخ الصلاحية', 'Expiry date')}">
           <span class="scan-date-ph${it.expiry ? ' has' : ''}" data-date-for="${i}">${it.expiry ? scanDateText(it.expiry) : 'dd/mm/yyyy'}</span>
@@ -256,6 +257,7 @@ async function scanHandleFile(file) {
         name: it.name || '',
         quantity: it.quantity === null || it.quantity === undefined ? '' : String(it.quantity),
         unit: it.unit || 'pcs',
+        packKg: '',
         expiry: it.expiryDate || '',
         basis: it.basis || 'unsure',
         confident: !!it.confident,
@@ -326,6 +328,7 @@ function scanPushItem(it, slot) {
     name,
     fromScan: true,
     unmatched: !!it.forced,
+    packKg: it.unit === 'pack' ? (parseNum(it.packKg) || undefined) : undefined,
     quantity: '',
     qty: amount === null ? [1, 'auto'] : [amount, it.unit],
     est: amount === null,
@@ -378,6 +381,7 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
     if (msg) msg.innerHTML = scanRowMsgHtml(it, i);
   }
   if (field === 'qty') it.quantity = ev.target.value;
+  if (field === 'packkg') it.packKg = ev.target.value;
   if (field === 'expiry') {
     it.expiry = ev.target.value;
     const label = document.querySelector(`.scan-date-ph[data-date-for="${i}"]`);

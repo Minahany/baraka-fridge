@@ -123,8 +123,9 @@
 .scan-row-fields { display: flex; gap: 7px; margin-top: 7px; }
 .scan-qty { width: 74px; }
 .scan-unit { width: 92px; }
+.scan-packkg { width: 96px; }
 .scan-expiry { flex: 1; min-width: 120px; }
-.scan-qty, .scan-unit, .scan-expiry {
+.scan-qty, .scan-unit, .scan-packkg, .scan-expiry {
   min-height: 36px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -133,7 +134,7 @@
   color: var(--text);
   font-size: 12.5px;
 }
-.scan-name:focus, .scan-qty:focus, .scan-unit:focus, .scan-expiry:focus {
+.scan-name:focus, .scan-qty:focus, .scan-unit:focus, .scan-packkg:focus, .scan-expiry:focus {
   outline: 2px solid var(--green-600);
   outline-offset: 1px;
 }

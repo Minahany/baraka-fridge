@@ -36,11 +36,21 @@ function pieceKg(name) {
   return [PIECE_KG, false];
 }
 
+// وزن العلبة/الكرتونة/الباكيت: المستخدم يقدر يقول وزن العلبة الواحدة بالكجم.
+// علبة لبن وعلبة رز مش نفس الوزن، فالسكوت مش خيار. لو مكتبهاش، بنستخدم تقدير
+// ٠٫٢٥ كجم للعلبة، والواجهة بتقول إنه تقدير — زي تواريخ التقدير بالظبط.
+const PACK_DEFAULT_KG = PIECE_KG;
+const packKgOf = (food) => {
+  const v = Number(food && food.packKg);
+  return Number.isFinite(v) && v > 0 ? v : null; // null = مفيش وزن مكتوب، يبقى تقدير
+};
+
 // Weight of a fridge item in kg.  food.qty = [amount, unit]
 function foodKg(food) {
   if (!food.qty) return PIECE_KG;
   const [amount, unit] = food.qty;
   if (unit === 'pcs' || unit === 'auto') return round3(amount * pieceKg(food.name)[0]);
+  if (unit === 'pack') return round3(amount * (packKgOf(food) || PACK_DEFAULT_KG));
   return round3(amount * (UNIT_KG[unit] ?? PIECE_KG));
 }
 
