@@ -71,6 +71,8 @@ ok('the saved item keeps its price', !!item && item.price === 250, JSON.stringif
 ok('the saved item keeps its amount and unit', !!item && JSON.stringify(item.qty) === JSON.stringify([100, 'g']), JSON.stringify(item && item.qty))
 ok('it is marked as not in the catalogue', !!item && item.unmatched === true, JSON.stringify(item))
 ok('it shows up in the fridge', saved.cards.some((c) => /matcha/i.test(c)), JSON.stringify(saved.cards))
+const cardText = await p.evaluate(() => [...document.querySelectorAll('.food-card')].map((c) => c.innerText.replace(/\n/g, ' ')).join(' | '))
+ok('the card shows the price the user typed', /250|٢٥٠/.test(cardText), cardText)
 await p.screenshot({ path: '/tmp/unlisted-manual-saved.png' })
 
 // ---- 2) a scan row with a name that is not in the catalogue ----
