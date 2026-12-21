@@ -1,0 +1,160 @@
+/* scan.css - تنسيقات "ضيف من صورة" جوه نافذة إضافة الأكل.
+   كل الألوان من متغيرات style.css، فبيشتغل مع الوضع الداكن زي باقي الموقع. */
+
+.scan-block {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 18px;
+  background: var(--green-50);
+}
+
+.scan-head { display: flex; gap: 10px; align-items: flex-start; }
+.scan-head strong { font-size: 14px; font-weight: 800; }
+.scan-head p { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 2px; }
+.scan-badge {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  background: var(--green-100);
+  color: var(--green-800);
+}
+
+.scan-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.scan-actions small { color: var(--muted); font-size: 11.5px; }
+
+.scan-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--green-600);
+  color: var(--green-800);
+  background: var(--card);
+  border-radius: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scan-pick:hover { background: var(--green-100); }
+
+.scan-reading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--green-800);
+}
+.scan-reading span { color: var(--muted); font-size: 12px; }
+
+.scan-error {
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+  background: #f8e8e7;
+  color: #8d3b36;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.scan-error p { margin: 4px 0 0; word-break: break-word; }
+.dark .scan-error { background: #3a1f1d; color: #f3c4c0; }
+
+.scan-summary { font-size: 13px; font-weight: 700; margin-top: 12px; }
+
+.scan-list { display: grid; gap: 9px; margin-top: 10px; }
+
+.scan-row {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.scan-row.bad { border-color: #d33a32; }
+
+.scan-row-main { display: flex; gap: 8px; align-items: center; }
+.scan-name {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 10px;
+  background: var(--cream);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.scan-remove {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.scan-remove:hover { color: #d33a32; border-color: #d33a32; }
+
+.scan-row-fields { display: flex; gap: 7px; margin-top: 7px; }
+.scan-qty { width: 74px; }
+.scan-unit { width: 92px; }
+.scan-expiry { flex: 1; min-width: 120px; }
+.scan-qty, .scan-unit, .scan-expiry {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 0 8px;
+  background: var(--cream);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.scan-name:focus, .scan-qty:focus, .scan-unit:focus, .scan-expiry:focus {
+  outline: 2px solid var(--green-600);
+  outline-offset: 1px;
+}
+
+.scan-row-foot { margin-top: 7px; }
+.scan-basis {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 3px 8px;
+}
+.scan-basis.ok { background: var(--green-100); color: var(--green-800); }
+.scan-basis.est { background: #fdf3dd; color: #8a6100; }
+.scan-basis.unsure { background: #f8e8e7; color: #8d3b36; }
+.dark .scan-basis.est { background: #3a2f14; color: #f0d08a; }
+.dark .scan-basis.unsure { background: #3a1f1d; color: #f3c4c0; }
+
+.scan-warn { color: #d33a32; font-size: 12px; font-weight: 700; margin-top: 6px; }
+.dark .scan-warn { color: #ff8a82; }
+
+.scan-foot { display: grid; gap: 8px; margin-top: 12px; }
+.scan-note {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.scan-note a { color: var(--green-700); text-decoration: underline; }
+
+@media (max-width: 420px) {
+  .scan-row-fields { flex-wrap: wrap; }
+  .scan-qty { width: 70px; }
+  .scan-unit { width: 84px; }
+  .scan-expiry { flex-basis: 100%; }
+}
