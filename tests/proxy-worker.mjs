@@ -23,7 +23,7 @@ globalThis.fetch = async (url, init) => {
   if (body.model === 'gemini-4-hydrogen') {
     return new Response(JSON.stringify({ error: { message: 'high demand', code: 'service_unavailable' } }), { status: 503 })
   }
-  if (body.model === 'gemini-3.1-flash-lite') {
+  if (body.model === 'gemini-3.5-flash-lite' || body.model === 'gemini-3.1-flash-lite') {
     return new Response(JSON.stringify({ steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"name":"طاجن","minutes":30,"serves":2,"ingredients":["طماطم"],"steps":["اطبخ"]}' }] }] }), { status: 200 })
   }
   return new Response('{}', { status: 500 })
@@ -54,7 +54,7 @@ ok('short prompt -> 400', r.status === 400)
 r = await call('POST', 'https://demo.example', { prompt: goodPrompt })
 const body = await r.json()
 ok('success 200', r.status === 200, String(r.status))
-ok('fallback model used after 503', calls[0].model === 'gemini-4-hydrogen' && calls[1].model === 'gemini-3.1-flash-lite', JSON.stringify(calls.map(c => c.model)))
+ok('fallback model used after 503', calls[0].model === 'gemini-4-hydrogen' && calls[1].model === 'gemini-3.5-flash-lite', JSON.stringify(calls.map(c => c.model)))
 ok('key sent server-side only', calls[0].key === 'TEST_KEY')
 ok('returns the text', typeof body.text === 'string' && body.text.includes('طاجن'))
 ok('no key in the response', !JSON.stringify(body).includes('TEST_KEY'))

@@ -14,7 +14,7 @@
 // الاختبار المحلي من غير Cloudflare: node tests/proxy-worker.mjs
 
 const UPSTREAM = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']; // الأساسي والاحتياطي
+const MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']; // الأساسي، وبعده الاحتياطي (٢١ ديسمبر: ٣.٥ بيرد، ٣.١ بيقول high demand)
 
 const LIMITS = {
   perIpPerHour: 20,   // أقصى عدد طلبات من نفس الزائر في الساعة
@@ -224,7 +224,10 @@ function scanPrompt(today) {
     '   - quantity: a number, only if the receipt prints a weight or a count, or the package clearly shows it. Otherwise null.',
     '   - unit: one of kg, g, liter, ml, pcs, pack. Use "pcs" for counted things like eggs or lemons.',
     '   - expiryDate: a real date as YYYY-MM-DD, never earlier than today.',
-    '   - basis: "package" if a date is printed on the package in the photo, "shelf-life" if you are using the normal fridge or pantry life of that food counted from today, "unsure" if you cannot judge it.',
+    '   - basis: "package" ONLY if the date is printed on that product\'s own package and you can see it in the photo. Use "shelf-life" when you are using the normal fridge or pantry life of that food counted from today, and "unsure" if you cannot judge it.',
+    '   - A receipt is a till slip, not a package. The date at the top of a receipt is the day it was bought, NOT the expiry date of anything on it: never give that date to an item.',
+    '   - Never copy one date across several items. If you would give the same date to two different foods, it is not a package date: use "shelf-life" instead.',
+    '   - If the photo is a fridge, freezer or pantry shelf and you cannot see a date printed on a package, then NO item may have basis "package". Every item you recognise gets "shelf-life" counted from today.',
     '   - Every food item you can identify MUST come back with a date and a basis. If the package shows no date, still give the normal fridge or pantry life of that food counted from today and set basis to "shelf-life". "unsure" is only for an item you cannot identify at all, never for an item you recognized but have no printed date for.',
     '   - Use basis "package" ONLY when you can read the complete printed date (day, month and year) clearly. If any digit is blurred, cut off, or you would have to guess it, set basis to "unreadable", expiryDate to "" and confident to false. Never guess a printed date, and never replace an unreadable printed date with a shelf-life estimate.',
     '   - confident: true only when you are sure what the item is AND its date has a basis you can name. If the photo is blurry or the item is unreadable: set confident to false, basis to "unsure", expiryDate to "".',

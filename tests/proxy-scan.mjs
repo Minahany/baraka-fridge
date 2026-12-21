@@ -82,7 +82,7 @@ reply = {
 r = await call('/scan', 'POST', goodBody, '9.9.9.9')
 const out = await r.json()
 ok('scan success 200', r.status === 200, String(r.status))
-ok('fallback model used for the scan too', calls.length === 2 && calls[1].model === 'gemini-3.1-flash-lite', JSON.stringify(calls.map(c => c.model)))
+ok('fallback model used for the scan too', calls.length === 2 && calls[1].model === 'gemini-3.5-flash-lite', JSON.stringify(calls.map(c => c.model)))
 const sent = calls[1].input
 ok('input is a list of text + image', Array.isArray(sent) && sent.length === 2 && sent[0].type === 'text' && sent[1].type === 'image', JSON.stringify(sent && sent.map(p => p && p.type)))
 ok('the image bytes go to Google unchanged', sent[1].data === IMAGE && sent[1].mime_type === 'image/jpeg')
@@ -106,6 +106,17 @@ calls = []
 reply = { items: [] }
 r = await call('/scan', 'POST', goodBody, '7.7.7.7')
 ok('empty list -> 422 no_items', r.status === 422 && (await r.json()).error === 'no_items', String(r.status))
+
+// ---- سلسلة الموديلات، وقواعد التاريخ في الطلب نفسه ----
+calls = []
+reply = { items: [{ name: 'أرز', nameEn: 'Rice', quantity: 1, unit: 'kg', expiryDate: iso(200), basis: 'shelf-life', confident: true }] }
+r = await call('/scan', 'POST', goodBody, '9.9.9.9')
+ok('model chain: hydrogen, then 3.5 flash-lite', calls.map((c) => c.model).join(',') === 'gemini-4-hydrogen,gemini-3.5-flash-lite', calls.map((c) => c.model).join(','))
+const scanPromptText = (calls[0] && calls[0].input && calls[0].input[0] && calls[0].input[0].text) || ''
+ok('prompt: a receipt header date is the day it was bought, not an item date', /till slip/i.test(scanPromptText) && /day it was bought/i.test(scanPromptText), scanPromptText.slice(0, 80))
+ok('prompt: one date repeated across items is not a package date', /Never copy one date across several items/i.test(scanPromptText))
+ok('prompt: a shelf photo with no visible date allows no "package" row', /shelf/i.test(scanPromptText) && /NO item may have basis "package"/.test(scanPromptText))
+ok('prompt: package needs the date on that product own package in the photo', /product's own package/i.test(scanPromptText))
 
 // ---- حدود الحصة على الصور ----
 let last = 0
