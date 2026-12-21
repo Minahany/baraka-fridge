@@ -52,6 +52,22 @@
   color: var(--green-800);
 }
 .scan-reading span { color: var(--muted); font-size: 12px; }
+.scan-reading-text { color: var(--green-800) !important; font-size: 13px !important; font-weight: 800; }
+/* حلقة بتلف: أثناء القراءة الشاشة كانت بتفضل ساكنة خالص، فكانت بتبان واقفة */
+.scan-spinner {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--green-100);
+  border-top-color: var(--green-700);
+  animation: scan-spin .7s linear infinite;
+}
+@keyframes scan-spin { to { transform: rotate(360deg); } }
+/* اللي بيقفل الأنيميشن في نظامه: الحلقة تفضل تلف ببطء بدل ما تختفي */
+@media (prefers-reduced-motion: reduce) {
+  .scan-spinner { animation-duration: 2.4s; }
+}
 
 .scan-error {
   display: flex;

@@ -53,7 +53,8 @@ function scanBodyHtml() {
   }
 
   if (s.status === 'reading') {
-    return `${head}<div class="scan-reading">${icon('sparkles', 16)} ${l('بنقرا الصورة دلوقتي…', 'Reading the photo now…')} <span>${l('ممكن تاخد ثواني.', 'This can take a few seconds.')}</span></div>`;
+    // حالة الانتظار: لازم تبان حية مش واقفة — حلقة بتلف + نص واضح، وعلامة aria-busy للقارئ الشاشي
+    return `${head}<div class="scan-reading" aria-busy="true"><span class="scan-spinner" aria-hidden="true"></span><span class="scan-reading-text">${l('بنقرا الصورة دلوقتي…', 'Reading the photo now…')}</span> <span>${l('ممكن تاخد ثواني.', 'This can take a few seconds.')}</span></div>`;
   }
 
   if (s.status === 'error') {

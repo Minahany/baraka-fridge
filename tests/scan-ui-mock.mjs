@@ -54,7 +54,8 @@ p.on('request', (req) => {
     }
     scanCalls += 1
     scanBody = req.postData()
-    req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ items, count: items.length, model: 'gemini-3.1-flash-lite' }) })
+    // بنأخر الرد شوية عشان نشوف حالة الانتظار اللي المستخدم بيشوفها فعلاً
+    setTimeout(() => req.respond({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ items, count: items.length, model: 'gemini-3.1-flash-lite' }) }), 1200)
     return
   }
   if (u.includes('baraka-ai.minahany.workers.dev')) { req.abort(); return }
@@ -76,6 +77,16 @@ ok('the manual fields are still there', await p.$('#f-name') !== null && await p
 // نرفع صورة ونستنى القائمة
 const input = await p.$('#scan-file')
 await input.uploadFile(imgPath)
+// اللي المستخدم بيشوفه أثناء القراءة: لازم يبان حي مش واقف
+await new Promise((r) => setTimeout(r, 400))
+const waiting = await p.evaluate(() => {
+  const b = document.querySelector('.scan-reading')
+  if (!b) return null
+  const sp = b.querySelector('.scan-spinner')
+  return { text: b.innerText.replace(/\n/g, ' '), busy: b.getAttribute('aria-busy'), anim: sp ? getComputedStyle(sp).animationName : 'none', size: sp ? Math.round(sp.getBoundingClientRect().width) : 0 }
+})
+ok('while the model reads, the block shows a moving waiting state', !!waiting && waiting.busy === 'true' && waiting.anim === 'scan-spin' && waiting.size >= 12 && /بنقرا|Reading/.test(waiting.text), JSON.stringify(waiting))
+await p.screenshot({ path: '/tmp/scan-reading.png' })
 await p.waitForSelector('.scan-list .scan-row', { timeout: 15000 })
 ok('the scan request went out once', scanCalls === 1, String(scanCalls))
 const sent = scanBody ? JSON.parse(scanBody) : {}
