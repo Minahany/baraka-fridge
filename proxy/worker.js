@@ -77,8 +77,9 @@ function readText(data) {
 // الموقع بيبعت الـ schema مع السؤال: بنطلب من جوجل JSON بنفس الشكل (أضمن من الاعتماد
 // على الموديل يلتزم بجملة "Return JSON only" لوحدها). لو جوجل رفضت الشكل (400) بنعيد
 // نفس الطلب من غيره، زي ما الموقع بيعمل في الطلب المباشر بالظبط.
-async function callGemini(key, model, prompt, schema) {
-  const body = { model, input: prompt };
+// input: نص عادي (الوصفات) أو مصفوفة فيها نص وصورة (قراءة الصور) — جوجل بتاخد الشكلين.
+async function callGemini(key, model, input, schema) {
+  const body = { model, input };
   if (schema) body.response_format = { type: 'text', mime_type: 'application/json', schema };
   let res = await fetch(UPSTREAM, {
     method: 'POST',
@@ -107,6 +108,11 @@ export default {
     if (!allowed.length) return json({ error: 'proxy_not_configured' }, 500, cors);
     if (!allowed.includes(origin)) return json({ error: 'origin_not_allowed' }, 403, cors);
     if (!env.GEMINI_KEY) return json({ error: 'missing_key' }, 500, cors);
+
+    // مسار تاني على نفس السيرفر: قراءة صورة (فاتورة أو رف تلاجة) -> أصناف.
+    // كل اللي تحت ده (مسار الوصفات) زي ما هو بالظبط، من غير أي تغيير.
+    const path = new URL(request.url).pathname.replace(/\/+$/, '');
+    if (path === '/scan') return scanPhoto(request, env, cors);
 
     let body;
     try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400, cors); }
@@ -143,3 +149,160 @@ export default {
     return json({ error: 'busy' }, 503, cors);
   },
 };
+
+// ============================================================================
+// قراءة صورة: فاتورة سوبر ماركت أو رف تلاجة -> أصناف (اسم + كمية + تاريخ + مصدر التاريخ).
+// نفس السيرفر ونفس المفتاح ونفس الحمايات، بس على مسار /scan وبحدود أقل
+// (الصورة أغلى من سؤال نصي على الخطة المجانية).
+// الموقع بيعرض اللي رجع للمستخدم، وهو بيراجع ويعدّل ويمسح قبل ما يضيف أي حاجة لتلاجته.
+// ============================================================================
+
+const SCAN_LIMITS = {
+  perIpPerHour: 8,        // أقل من نصوص الوصفات: كل صورة بتاخد من الحصة أكتر
+  perDayTotal: 120,
+  maxBase64: 5500000,     // ≈ 4 ميجا صورة بعد الترميز
+  maxItems: 25,
+};
+const SCAN_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+const SCAN_UNITS = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack'];
+const SCAN_BASIS = ['package', 'shelf-life', 'unsure'];
+
+const scanIpHits = new Map();
+let scanDayCounter = { day: '', count: 0 };
+
+function scanRateLimited(ip) {
+  const now = Date.now();
+  const day = todayKey();
+  if (scanDayCounter.day !== day) scanDayCounter = { day, count: 0 };
+  if (scanDayCounter.count >= SCAN_LIMITS.perDayTotal) return 'day';
+  const entry = scanIpHits.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    scanIpHits.set(ip, { count: 1, resetAt: now + 3600 * 1000 });
+  } else {
+    if (entry.count >= SCAN_LIMITS.perIpPerHour) return 'ip';
+    entry.count += 1;
+  }
+  if (scanIpHits.size > 5000) scanIpHits.clear();
+  scanDayCounter.count += 1;
+  return null;
+}
+
+// شكل الرد: مصفوفة أصناف، وكل صنف بيقول مصدر تاريخه (من العبوة / مدة معتادة / مش متأكد).
+const SCAN_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          nameEn: { type: 'string' },
+          quantity: { type: 'number' },
+          unit: { type: 'string', enum: SCAN_UNITS },
+          expiryDate: { type: 'string' },
+          basis: { type: 'string', enum: SCAN_BASIS },
+          confident: { type: 'boolean' },
+        },
+        required: ['name', 'nameEn', 'unit', 'expiryDate', 'basis', 'confident'],
+      },
+    },
+  },
+  required: ['items'],
+};
+
+function scanPrompt(today) {
+  return [
+    'You are reading ONE photo for a food-waste app used in Egypt.',
+    'The photo is either (a) a supermarket receipt, or (b) the inside of a fridge, freezer or pantry shelf.',
+    '',
+    '1) List every FOOD item you can actually see in the photo or read on the receipt.',
+    '   Skip everything that is not food: bags, cleaning products, tissues, delivery fees, discounts, totals, tax, card lines, the store name and phone numbers.',
+    '2) For each item give exactly these fields:',
+    '   - name: the item in Arabic, short, the way a person writes it on a shopping list (for example لبن، طماطم، جبنة بيضاء).',
+    '   - nameEn: the same item in English.',
+    '   - quantity: a number, only if the receipt prints a weight or a count, or the package clearly shows it. Otherwise null.',
+    '   - unit: one of kg, g, liter, ml, pcs, pack. Use "pcs" for counted things like eggs or lemons.',
+    '   - expiryDate: a real date as YYYY-MM-DD, never earlier than today.',
+    '   - basis: "package" if a date is printed on the package in the photo, "shelf-life" if you are using the normal fridge or pantry life of that food counted from today, "unsure" if you cannot judge it.',
+    '   - confident: true only when you are sure what the item is AND its date has a basis you can name. If the photo is blurry, the item is unreadable, or you are guessing what it is: set confident to false, basis to "unsure", expiryDate to "".',
+    '3) Never invent an item, a quantity or a date. A short honest list beats a long guessed one.',
+    `4) Today is ${today} (Egypt, Africa/Cairo). Return at most ${SCAN_LIMITS.maxItems} items.`,
+    'Return JSON only, in this shape: {"items":[{"name":"","nameEn":"","quantity":null,"unit":"","expiryDate":"","basis":"","confident":true}]}',
+  ].join('\n');
+}
+
+// بنشيل كل حاجة الموديل بيضيفها من برّه: ```json حوالين الرد، أو صنف مش مفهوم،
+// أو تاريخ في الماضي، أو تاريخ من غير أساس واضح. اللي مش متأكد منه بيوصل للمستخدم
+// من غير تاريخ، عشان هو اللي يحدده، مش إحنا نخترع تاريخ.
+function scanCleanItems(text, today) {
+  if (!text) return null;
+  const clean = String(text).trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  let data;
+  try { data = JSON.parse(clean); } catch (e) { return null; }
+  if (Array.isArray(data)) data = { items: data };
+  const list = data && Array.isArray(data.items) ? data.items : null;
+  if (!list) return null;
+  const out = [];
+  for (const raw of list) {
+    if (!raw || typeof raw !== 'object') continue;
+    const name = String(raw.name || raw.nameEn || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!name) continue;
+    const qty = Number(raw.quantity);
+    const unit = SCAN_UNITS.includes(raw.unit) ? raw.unit : null;
+    const basis = SCAN_BASIS.includes(raw.basis) ? raw.basis : 'unsure';
+    const date = typeof raw.expiryDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.expiryDate) ? raw.expiryDate : '';
+    const okDate = !!date && date >= today; // تاريخ فات = غالبًا قراءة غلط
+    const confident = raw.confident === true && basis !== 'unsure' && okDate;
+    out.push({
+      name,
+      nameEn: typeof raw.nameEn === 'string' ? raw.nameEn.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
+      quantity: Number.isFinite(qty) && qty > 0 ? Math.round(qty * 1000) / 1000 : null,
+      unit,
+      expiryDate: confident ? date : '',
+      basis: confident ? basis : 'unsure',
+      confident,
+    });
+    if (out.length >= SCAN_LIMITS.maxItems) break;
+  }
+  return out;
+}
+
+async function scanPhoto(request, env, cors) {
+  let body;
+  try { body = await request.json(); } catch (e) { return json({ error: 'bad_json' }, 400, cors); }
+  const image = body && body.image;
+  const mime = body && body.mimeType;
+  if (typeof image !== 'string' || image.length < 100) return json({ error: 'bad_image' }, 400, cors);
+  if (image.length > SCAN_LIMITS.maxBase64) return json({ error: 'image_too_large' }, 413, cors);
+  if (!SCAN_MIME.includes(mime)) return json({ error: 'bad_image_type' }, 400, cors);
+  if (!/^[A-Za-z0-9+/=\s]+$/.test(image.slice(0, 400))) return json({ error: 'bad_image' }, 400, cors);
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const limited = scanRateLimited(ip);
+  if (limited) return json({ error: limited === 'day' ? 'daily_limit' : 'rate_limit' }, 429, cors);
+
+  const today = todayKey();
+  const input = [
+    { type: 'text', text: scanPrompt(today) },
+    { type: 'image', data: image, mime_type: mime },
+  ];
+
+  let answered = false;
+  for (const model of MODELS) {
+    let res;
+    try { res = await callGemini(env.GEMINI_KEY, model, input, SCAN_SCHEMA); } catch (e) { continue; }
+    if (res.ok) {
+      answered = true;
+      const data = await res.json().catch(() => null);
+      const items = scanCleanItems(readText(data), today);
+      if (items && items.length) return json({ items, count: items.length, model }, 200, cors);
+      continue; // رد مش مفهوم أو فاضي: بنجرب الموديل الاحتياطي
+    }
+    if ([404, 429, 503].includes(res.status)) continue;
+    const detail = await res.text().catch(() => '');
+    return json({ error: 'gemini_error', status: res.status, detail: detail.slice(0, 300) }, 502, cors);
+  }
+  // مفيش أصناف اتقرت: بنقولها صريحة بدل ما نخترع حاجة
+  return answered ? json({ error: 'no_items' }, 422, cors) : json({ error: 'busy' }, 503, cors);
+}
