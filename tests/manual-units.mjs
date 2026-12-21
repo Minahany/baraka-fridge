@@ -41,6 +41,11 @@ for (const lang of ['ar', 'en']) {
   await p.evaluate(() => document.querySelector('.page-head .primary-button').click()); await sleep(200)
   const units = await p.evaluate(() => [...document.querySelectorAll('#f-unit option')].map((o) => o.textContent))
   ok(`${lang} form offers six units`, units.length === 6, units.join(' | '))
+  // the field carries a default date three days out, and it has to read day/month/year, never mm/dd/yyyy
+  const datePh = await p.evaluate(() => document.getElementById('f-expiry-ph')?.textContent || '')
+  ok(`${lang} date field reads day/month/year`, /^[\d\u0660-\u0669]{1,2}\/[\d\u0660-\u0669]{1,2}\/[\d\u0660-\u0669]{4}$/.test(datePh), datePh)
+  const cleared = await p.evaluate(() => { const e = document.getElementById('f-expiry'); e.value = ''; e.dispatchEvent(new Event('input', { bubbles: true })); return document.getElementById('f-expiry-ph').textContent })
+  ok(`${lang} empty date field says dd/mm/yyyy, not the browser's mm/dd/yyyy`, cleared === 'dd/mm/yyyy', cleared)
   const label = await p.evaluate(() => document.querySelector('#lab-amount').innerText.split('\n')[0])
   ok(`${lang} amount label is not "how many kg"`, !/كيلو|kg/i.test(label), label)
   const ins = await p.$$('.modal input[type=text],.modal input:not([type])')

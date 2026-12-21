@@ -3507,6 +3507,30 @@ select option:checked, select option:hover {
   grid-template-columns: 1fr;
 }
 
+/* خانة التاريخ في نافذة الإضافة: المتصفح بيرسم mm/dd/yyyy بلغته، فبنخفي نصه
+   ونكتب التاريخ بنفسنا يوم/شهر/سنة — نفس اللي بيتعمل في صفوف الصورة. التقويم بيفضل شغال. */
+.date-wrap { position: relative; display: block; }
+.date-wrap input[type="date"] { width: 100%; }
+.date-wrap input[type="date"]::-webkit-datetime-edit { color: transparent; }
+.date-wrap:focus-within input[type="date"]::-webkit-datetime-edit { color: var(--text); }
+.date-ph {
+  position: absolute;
+  inset-inline-start: 34px;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-top: 3px;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.date-ph.has { color: var(--text); font-weight: 700; }
+.date-wrap:focus-within .date-ph { display: none; }
+
 .weight-preview {
   font-size: 13px;
   font-weight: 700;

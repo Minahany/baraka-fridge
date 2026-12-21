@@ -45,7 +45,12 @@ function addFormHtml() {
       </label>
       <label class="unknown-check"><input id="f-unknown" type="checkbox"> <span>${l('مش عارف الكمية (احسبها تلقائي)', "I don't know the amount (estimate it for me)")}</span></label>
       <label id="lab-price">${l('السعر بالجنيه (اختياري)', 'Price in EGP (optional)')}<input id="f-price" inputmode="decimal" placeholder="${l('مثال: ٣٥', 'e.g. 35')}"></label>
-      <label id="lab-expiry">${l('تاريخ الصلاحية', 'Expiry date')}<input id="f-expiry" type="date" value="${form.expiry}"></label>
+      <label id="lab-expiry">${l('تاريخ الصلاحية', 'Expiry date')}
+        <span class="date-wrap">
+          <input id="f-expiry" type="date" value="${form.expiry}">
+          <span class="date-ph has" id="f-expiry-ph">${formDateText(form.expiry)}</span>
+        </span>
+      </label>
       <p class="form-hint">${icon('info', 16)} ${l('هنفكّرك قبل ما الصلاحية تخلص.', "We'll remind you before it expires.")}</p>
       <button class="primary-button full" type="submit">${l('إضافة لتلاجتي', 'Add to my fridge')} ${icon('plus')}</button>
     </form>
@@ -127,6 +132,15 @@ function updateForm() {
   }
 }
 
+// The date as day/month/year, with our own digit substitution (n() would put a thousands
+// separator in the year). Same wording as the scan rows, so every date field agrees.
+function formDateText(date) {
+  if (!date) return 'dd/mm/yyyy';
+  const [y, m, d] = date.split('-');
+  const digits = (v) => (state.lang === 'ar' ? String(v).replace(/[0-9]/g, (x) => '٠١٢٣٤٥٦٧٨٩'[Number(x)]) : String(v));
+  return `${digits(Number(d))}/${digits(Number(m))}/${digits(y)}`;
+}
+
 // An example that fits the chosen unit (a half kilo is 1.5 kg, but 500 g and 5 pieces)
 function amountPlaceholder() {
   const ex = { kg: ['١٫٥', '1.5'], g: ['٥٠٠', '500'], liter: ['١', '1'], ml: ['٥٠٠', '500'], pcs: ['٥', '5'], pack: ['٢', '2'] }[form.unit] || ['١٫٥', '1.5'];
@@ -158,7 +172,13 @@ document.getElementById('modal-root').addEventListener('input', (ev) => {
   if (id === 'f-name') { form.name = ev.target.value; form.touched.name = true; }
   if (id === 'f-amount') { form.amount = ev.target.value; form.touched.amount = true; }
   if (id === 'f-price') { form.price = ev.target.value; form.touched.price = true; }
-  if (id === 'f-expiry') { form.expiry = ev.target.value; form.touched.expiry = true; }
+  if (id === 'f-expiry') {
+    form.expiry = ev.target.value;
+    form.touched.expiry = true;
+    // the browser draws mm/dd/yyyy in its own language, so the field shows its own dd/mm/yyyy instead
+    const ph = document.getElementById('f-expiry-ph');
+    if (ph) { ph.textContent = formDateText(form.expiry); ph.classList.toggle('has', !!form.expiry); }
+  }
   if (id === 'f-unknown') { form.unknown = ev.target.checked; form.touched.amount = true; }
   if (id === 'f-unit') form.unit = ev.target.value;
   updateForm();
