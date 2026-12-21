@@ -85,7 +85,9 @@ function scanBodyHtml() {
 function scanDateText(date) {
   if (!date) return l('مفيش تاريخ — اختاره', 'No date yet, pick one');
   const [y, m, d] = date.split('-');
-  return l(`${n(Number(d))}/${n(Number(m))}/${n(Number(y))}`, `${d}/${m}/${y}`);
+  // بنحوّل الأرقام لوحدينا بدل n()، لأن n() بتحط فاصل آلاف في السنة (٢٠٢٧ تطلع ٢٬٠٢٧)
+  const digits = (v) => (state.lang === 'ar' ? String(v).replace(/[0-9]/g, (x) => '٠١٢٣٤٥٦٧٨٩'[Number(x)]) : String(v));
+  return `${digits(Number(d))}/${digits(Number(m))}/${digits(y)}`;
 }
 
 function scanRowHtml(it, i) {
