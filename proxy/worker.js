@@ -165,7 +165,7 @@ const SCAN_LIMITS = {
 };
 const SCAN_MIME = ['image/jpeg', 'image/png', 'image/webp'];
 const SCAN_UNITS = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack'];
-const SCAN_BASIS = ['package', 'shelf-life', 'unsure'];
+const SCAN_BASIS = ['package', 'shelf-life', 'unsure', 'unreadable'];
 
 const scanIpHits = new Map();
 let scanDayCounter = { day: '', count: 0 };
@@ -226,6 +226,7 @@ function scanPrompt(today) {
     '   - expiryDate: a real date as YYYY-MM-DD, never earlier than today.',
     '   - basis: "package" if a date is printed on the package in the photo, "shelf-life" if you are using the normal fridge or pantry life of that food counted from today, "unsure" if you cannot judge it.',
     '   - Every food item you can identify MUST come back with a date and a basis. If the package shows no date, still give the normal fridge or pantry life of that food counted from today and set basis to "shelf-life". "unsure" is only for an item you cannot identify at all, never for an item you recognized but have no printed date for.',
+    '   - If you can see that a date IS printed on the package but you cannot read it, set basis to "unreadable", expiryDate to "" and confident to false. Never replace an unreadable printed date with a shelf-life estimate.',
     '   - confident: true only when you are sure what the item is AND its date has a basis you can name. If the photo is blurry or the item is unreadable: set confident to false, basis to "unsure", expiryDate to "".',
     '3) Never invent an item, a quantity or a date. A short honest list beats a long guessed one.',
     `4) Today is ${today} (Egypt, Africa/Cairo). Return at most ${SCAN_LIMITS.maxItems} items.`,
@@ -254,14 +255,14 @@ function scanCleanItems(text, today) {
     const basis = SCAN_BASIS.includes(raw.basis) ? raw.basis : 'unsure';
     const date = typeof raw.expiryDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.expiryDate) ? raw.expiryDate : '';
     const okDate = !!date && date >= today; // تاريخ فات = غالبًا قراءة غلط
-    const confident = raw.confident === true && basis !== 'unsure' && okDate;
+    const confident = raw.confident === true && (basis === 'package' || basis === 'shelf-life') && okDate;
     out.push({
       name,
       nameEn: typeof raw.nameEn === 'string' ? raw.nameEn.replace(/\s+/g, ' ').trim().slice(0, 60) : '',
       quantity: Number.isFinite(qty) && qty > 0 ? Math.round(qty * 1000) / 1000 : null,
       unit,
       expiryDate: confident ? date : '',
-      basis: confident ? basis : 'unsure',
+      basis: confident ? basis : (basis === 'unreadable' ? 'unreadable' : 'unsure'),
       confident,
     });
     if (out.length >= SCAN_LIMITS.maxItems) break;

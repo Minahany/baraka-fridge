@@ -74,6 +74,7 @@ reply = {
     { name: 'طماطم', nameEn: 'Tomatoes', quantity: null, unit: 'kg', expiryDate: iso(5), basis: 'shelf-life', confident: true },
     { name: 'علبة مجهولة', nameEn: 'Unknown can', quantity: 2, unit: 'pack', expiryDate: iso(30), basis: 'unsure', confident: false },
     { name: 'جبنة', nameEn: 'Cheese', quantity: 0.5, unit: 'kg', expiryDate: iso(-3), basis: 'package', confident: true },
+    { name: 'زبادي', nameEn: 'Yogurt', quantity: 1, unit: 'pack', expiryDate: '', basis: 'unreadable', confident: false },
     { name: '', nameEn: '', quantity: 1, unit: 'kg', expiryDate: iso(2), basis: 'package', confident: true },
     'مش صنف',
   ],
@@ -87,11 +88,12 @@ ok('input is a list of text + image', Array.isArray(sent) && sent.length === 2 &
 ok('the image bytes go to Google unchanged', sent[1].data === IMAGE && sent[1].mime_type === 'image/jpeg')
 ok('the prompt asks for the date basis and says today', /basis/.test(sent[0].text) && new RegExp(iso(0)).test(sent[0].text))
 ok('the schema is sent', !!calls[1].schema && calls[1].schema.mime_type === 'application/json')
-ok('junk rows and empty names are dropped', out.items.length === 4, JSON.stringify(out.items.map(i => i.name)))
+ok('junk rows and empty names are dropped', out.items.length === 5, JSON.stringify(out.items.map(i => i.name)))
 ok('a date from the package is kept', out.items[0].expiryDate === iso(6) && out.items[0].basis === 'package' && out.items[0].confident === true)
 ok('a typical shelf life is kept and marked as such', out.items[1].expiryDate === iso(5) && out.items[1].basis === 'shelf-life')
 ok('an unsure item comes back with no date', out.items[2].expiryDate === '' && out.items[2].confident === false && out.items[2].basis === 'unsure')
 ok('a past date is dropped instead of being trusted', out.items[3].expiryDate === '' && out.items[3].confident === false, out.items[3].expiryDate)
+ok('an unreadable printed date is kept as unreadable, not turned into an estimate', out.items[4].basis === 'unreadable' && out.items[4].expiryDate === '' && out.items[4].confident === false, JSON.stringify(out.items[4]))
 ok('no key in the response', !JSON.stringify(out).includes('TEST_KEY'))
 
 // ---- رد مش مفهوم، وبعده رد فاضي ----

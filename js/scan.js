@@ -48,6 +48,7 @@ function scanBodyHtml() {
         <button type="button" class="scan-pick" data-act="scan-pick">${icon('plus', 16)} ${l('اختار صورة', 'Choose a photo')}</button>
         <small>${l('فاتورة أو رف تلاجة — صورة واضحة بس.', 'A receipt or a fridge shelf, as clear as you can.')}</small>
       </div>
+      <p class="scan-privacy">${icon('info', 13)} ${l('الصورة بتبعت لجوجل (Gemini) عشان تقراها. إحنا مش بنخزنها ولا بنسجلها.', 'The photo is sent to Google (Gemini) to be read. We do not store or keep it.')}</p>
       <input id="scan-file" type="file" accept="image/*" hidden>`;
   }
 
@@ -75,7 +76,7 @@ function scanBodyHtml() {
       <button type="button" class="primary-button full" data-act="scan-add">${icon('plus', 16)} ${l(`ضيف ${n(ready)} لتلاجتي`, `Add ${n(ready)} to my fridge`)}</button>
       <button type="button" class="link-button" data-act="scan-clear">${l('امسح الصورة', 'Clear the photo')}</button>
     </div>
-    <p class="scan-note">${icon('info', 14)} ${l('التاريخ المكتوب جنبه "من العبوة" هو اللي اتقرا من الصورة، و"تقدير" معناه مدة الصلاحية المعتادة للأكل ده. راجعهم دايماً.', 'A date marked "from the package" was read from the photo; "estimate" is the usual shelf life for that food. Always check them.')}</p>
+    <p class="scan-note">${icon('info', 14)} ${l('التاريخ اللي جنبه «من العبوة» هو اللي مكتوب على العبوة فعلاً. واللي جنبه «تقدير لمدة الصلاحية» إحنا اللي بنحسبه من المدة المعتادة للأكل ده — تذكير يساعدك ترتّب، مش حكم على سلامة الأكل. العبوة هي المرجع دايماً.', 'A date marked "from the package" is what the package actually says. A date marked "estimated shelf life" is calculated by us from how long that food usually keeps: a reminder to help you plan, not a judgement about whether the food is safe. The package is always the reference.')}</p>
     <input id="scan-file" type="file" accept="image/*" hidden>`;
 }
 
@@ -105,11 +106,11 @@ function scanRowMsgHtml(it, i) {
 }
 
 function scanRowHtml(it, i) {
-  const basis = it.confident
-    ? (it.basis === 'package'
-      ? `<span class="scan-basis ok">${icon('check', 13)} ${l('من العبوة', 'From the package')}</span>`
-      : `<span class="scan-basis est">${icon('clock', 13)} ${l('تقدير لمدة الصلاحية', 'Estimated shelf life')}</span>`)
-    : `<span class="scan-basis unsure">${icon('info', 13)} ${l('مش متأكد — حدد التاريخ بنفسك', 'Not sure, pick the date yourself')}</span>`;
+  let basis;
+  if (it.basis === 'unreadable') basis = `<span class="scan-basis unsure">${icon('info', 13)} ${l('التاريخ على العبوة مش مقروء — اكتبه بنفسك', 'The printed date is not readable, type it yourself')}</span>`;
+  else if (it.confident && it.basis === 'package') basis = `<span class="scan-basis ok">${icon('check', 13)} ${l('من العبوة', 'From the package')}</span>`;
+  else if (it.confident && it.basis === 'shelf-life') basis = `<span class="scan-basis est">${icon('clock', 13)} ${l('تقدير لمدة الصلاحية', 'Estimated shelf life')}</span>`;
+  else basis = `<span class="scan-basis unsure">${icon('info', 13)} ${l('مش متأكد — حدد التاريخ بنفسك', 'Not sure, pick the date yourself')}</span>`;
   const qty = it.quantity === null || it.quantity === undefined ? '' : String(it.quantity);
   const unit = it.unit || 'pcs';
   const unitOptions = ['kg', 'g', 'liter', 'ml', 'pcs', 'pack']

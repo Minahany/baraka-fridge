@@ -29,6 +29,7 @@ const items = [
   { name: 'طماطم', nameEn: 'Tomatoes', quantity: 2, unit: 'kg', expiryDate: iso(4), basis: 'shelf-life', confident: true },
   { name: 'علبة مش معروفة', nameEn: 'Unknown can', quantity: null, unit: null, expiryDate: '', basis: 'unsure', confident: false },
   { name: 'شيبسي', nameEn: 'Chips', quantity: 1, unit: 'pack', expiryDate: iso(30), basis: 'shelf-life', confident: true },
+  { name: 'زبادي', nameEn: 'Yogurt', quantity: 1, unit: 'pack', expiryDate: '', basis: 'unreadable', confident: false },
 ]
 
 let t = 0, f = 0
@@ -68,6 +69,8 @@ await p.reload({ waitUntil: 'load' })
 await p.evaluate(() => { document.querySelector('[data-act="add-open"]') && document.querySelector('[data-act="add-open"]').click() })
 await new Promise((r) => setTimeout(r, 300))
 ok('the add-food window opens with the photo block', await p.$('#scan-block') !== null)
+const privacy = await p.$eval('.scan-privacy', e => e.textContent.trim())
+ok('the photo privacy line is next to the upload', /Gemini/.test(privacy) && /مش بنخزنها|do not store/.test(privacy), privacy)
 ok('the manual fields are still there', await p.$('#f-name') !== null && await p.$('#f-expiry') !== null)
 
 // نرفع صورة ونستنى القائمة
@@ -79,14 +82,18 @@ const sent = scanBody ? JSON.parse(scanBody) : {}
 ok('the image is sent as base64 jpeg', typeof sent.image === 'string' && sent.image.length > 50 && sent.mimeType === 'image/jpeg')
 ok('nothing is in the fridge before the user confirms', await p.evaluate(() => state.foods.length) === 0)
 const rows = await p.$$('.scan-row')
-ok('one row per item', rows.length === 4, String(rows.length))
+ok('one row per item', rows.length === 5, String(rows.length))
 const summary = await p.$eval('.scan-summary', (e) => e.textContent)
-ok('the summary says how many items were found', /4|٤/.test(summary), summary)
+ok('the summary says how many items were found', /5|٥/.test(summary), summary)
 await p.screenshot({ path: '/tmp/scan-before-edit.png', fullPage: false })
 
 // صنف الموديل مش متأكد منه: مفيش تاريخ + مكتوب إنه مش متأكد
 const unsureDate = await p.$eval('.scan-row:nth-child(3) .scan-expiry', (e) => e.value)
 const unsureText = await p.$eval('.scan-row:nth-child(3) .scan-basis', (e) => e.textContent.trim())
+const unreadableText = await p.$eval('.scan-row:nth-child(5) .scan-basis', (e) => e.textContent.trim())
+ok('an unreadable printed date says so on the row', /مقروء|readable/.test(unreadableText), unreadableText)
+const honesty = await p.$eval('.scan-note', e => e.textContent)
+ok('the block says a shelf-life date is our reminder, not a safety judgement', /تذكير|reminder/.test(honesty) && /سلامة|safe/.test(honesty))
 ok('the unsure item comes with no date', unsureDate === '')
 ok('the unsure item says so', /متأكد|sure/.test(unsureText), unsureText)
 
@@ -113,7 +120,7 @@ ok('the edit sticks in the state', await p.evaluate(() => state.scan.items[0].na
 // مسح صنف
 await p.click('.scan-row:nth-child(2) .scan-remove')
 await new Promise((r) => setTimeout(r, 200))
-ok('removing a row leaves the rest', (await p.$$('.scan-row')).length === 3)
+ok('removing a row leaves the rest', (await p.$$('.scan-row')).length === 4)
 
 // الإضافة
 await p.click('[data-act="scan-add"]')
@@ -122,7 +129,7 @@ const foods = await p.evaluate(() => state.foods.map((x) => ({ name: x.name, exp
 // ٣ أصناف معروفة اتضافت، و"شيبسي" اللي مش في قائمة المكونات فضل في القائمة متعلّم عليه
 ok('the valid items land in the fridge', foods.length === 2, JSON.stringify(foods))
 const left = await p.evaluate(() => state.scan.items.map((x) => ({ name: x.name, error: x.error })))
-ok('the unknown item stays behind, flagged', left.length === 1 && /شيبسي/.test(left[0].name) && !!left[0].error, JSON.stringify(left))
+ok('the unknown and the dateless rows stay behind, flagged', left.length === 2 && left.every(x => !!x.error) && /شيبسي/.test(left[0].name), JSON.stringify(left))
 ok('the window stays open for the leftover row', await p.$('#f-name') !== null)
 ok('the edited name is the one saved', foods.some((x) => x.name === 'لبن جهينة'), JSON.stringify(foods))
 ok('the metrics count the additions', await p.evaluate(() => state.metrics.added) === 2)
