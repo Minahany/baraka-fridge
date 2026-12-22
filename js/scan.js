@@ -63,7 +63,7 @@ function scanBodyHtml() {
         <button type="button" class="scan-pick" data-act="scan-pick">${icon('plus', 16)} ${l('اختار صورة', 'Choose a photo')}</button>
         <small>${l('فاتورة أو رف تلاجة — صورة واضحة بس.', 'A receipt or a fridge shelf, as clear as you can.')}</small>
       </div>
-      <p class="scan-privacy">${icon('info', 13)} ${l('الصورة بتبعت لجوجل (Gemini) عشان تقراها. إحنا مش بنخزنها ولا بنسجلها.', 'The photo is sent to Google (Gemini) to be read. We do not store or keep it.')}</p>
+      <p class="scan-privacy">${icon('info', 13)} ${l('الصورة بتروح لجوجل (Gemini) عشان تتقرا، وإحنا مش بنخزنها عندنا. الخدمة مجانية، فجوجل ممكن تستخدم الصورة في تحسين خدماتها، وممكن مراجعين بشريين يشفوها — فمتصورش حاجة فيها بيانات شخصية.', 'The photo goes to Google (Gemini) to be read, and we do not keep it ourselves. This is the free service, so Google may use the photo to improve its products and human reviewers may see it, so do not photograph anything with personal details.')}</p>
       <input id="scan-file" type="file" accept="image/*" hidden>`;
   }
 
